@@ -19,6 +19,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Restore KisArena project source from original ZIP" || echo "No changes"
+          git pull --rebase origin main
           git push
 
 # Trigger source restoration
+
+# Retry after synchronizing the remote branch
