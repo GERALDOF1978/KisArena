@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function roomOwner(pin) { return signedIn() && get(/databases/$(database)/documents/rooms/$(pin)).data.ownerUid == request.auth.uid; }
+    match /users/{uid}/quizzes/{quizId} {
+      allow read, create, update, delete: if signedIn() && request.auth.uid == uid;
+    }
+    match /rooms/{pin} {
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid && request.resource.data.status == 'lobby';
+      allow update, delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+      match /players/{playerId} {
+        allow read: if true;
+        allow create: if signedIn() && request.auth.uid == playerId && get(/databases/$(database)/documents/rooms/$(pin)).data.status == 'lobby';
+        allow update: if signedIn() && request.auth.uid == playerId && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']);
+        allow delete: if signedIn() && (request.auth.uid == playerId || roomOwner(pin));
+      }
+      match /answers/{answerId} {
+        allow read: if roomOwner(pin);
+        allow create: if signedIn()
+          && request.resource.data.playerId == request.auth.uid
+          && exists(/databases/$(database)/documents/rooms/$(pin)/players/$(request.auth.uid))
+          && get(/databases/$(database)/documents/rooms/$(pin)).data.status == 'question'
+          && request.resource.data.questionIndex == get(/databases/$(database)/documents/rooms/$(pin)).data.questionIndex
+          && request.resource.data.keys().hasOnly(['playerId','questionIndex','optionIndex','submittedAt']);
+        allow update, delete: if false;
+      }
+      match /scored/{scoreId} { allow read, write: if roomOwner(pin); }
+    }
+    match /roomKeys/{pin} {
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid && getAfter(/databases/$(database)/documents/rooms/$(pin)).data.ownerUid == request.auth.uid;
+      allow read, update, delete: if roomOwner(pin);
+    }
+  }
+}
