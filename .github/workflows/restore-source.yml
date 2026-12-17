@@ -1,0 +1,22 @@
+name: Restore KisArena source
+on:
+  push:
+    paths:
+      - ".github/workflows/restore-source.yml"
+permissions:
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract original project
+        run: |
+          unzip -o KisArena-realtime.zip -d /tmp/kisarena
+          cp -a /tmp/kisarena/KisArena/. .
+          rm -rf /tmp/kisarena
+          git add -A
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Restore KisArena project source from original ZIP" || echo "No changes"
+          git push
