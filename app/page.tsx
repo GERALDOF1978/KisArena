@@ -45,17 +45,10 @@ export default function Home() {
   function leaveRoom() { setRoomPin(''); setRoom(null); setPlayers([]); setSelected(null); setHostQuestions([]); setAnswerCount(0); setScreen('home'); }
   function selectCategory(name:string) { setSelectedCategory(name); requestAnimationFrame(() => document.getElementById('quiz-results')?.scrollIntoView({behavior:'smooth',block:'start'})); }
   function createInCategory() { const fresh=blankQuiz(); fresh.category=selectedCategory==='Todas'?'Conhecimentos Gerais':selectedCategory; setQuiz(fresh); setScreen('editor'); }
-  if (!authReady) {
-    return (
-      <main className="center"><div className="loader"/>Carregando KisArena...</main>
-    );
-  }
-  if (!firebaseReady) {
-    return (
-      <main className="center"><section className="panel"><h1>KisArena</h1><p>Configure as variáveis NEXT_PUBLIC_FIREBASE no ambiente para iniciar.</p></section></main>
-    );
-  }
-  return <main className="shell">
+  if (!authReady) return <div className="center"><div className="loader" />Carregando KisArena...</div>;
+  if (!firebaseReady) return <div className="center"><section className="panel"><h1>KisArena</h1><p>Configure as variáveis NEXT_PUBLIC_FIREBASE no ambiente para iniciar.</p></section></div>;
+  return (
+    <main className="shell">
     <header className="topbar"><button className="brand" onClick={() => { setScreen('home'); setMessage(''); }}><span className="brandmark">K</span><span>KisArena</span></button><div className="topright">{user && !user.isAnonymous ? <><span className="userlabel">{user.displayName || user.email}</span><button className="iconbtn" title="Sair" onClick={() => run(() => signOut(auth))}><LogOut size={18}/></button></> : user?.isAnonymous ? <span className="userlabel">Jogador convidado</span> : <span className="userlabel">Aprender jogando</span>}</div></header>
     {message && <div className="notice" role="status">{message}<button onClick={() => setMessage('')}>×</button></div>}
     {screen === 'home' && <>
@@ -71,5 +64,6 @@ export default function Home() {
       {screen==='game' && <div className="questionlive"><div className="questionmeta"><span>{isOwner?`Pergunta ${room.questionIndex+1} de ${room.questionCount}`:'Responda no celular'}</span><span className="countdown">{secondsLeft}s</span></div>{isOwner && currentQuestion && <h2>{currentQuestion.text}</h2>}<div className={`liveoptions ${!isOwner?'player-options':''}`}>{Array.from({length:isOwner?(currentQuestion?.options.length || 4):(room.optionCounts?.[room.questionIndex] || 4)}).map((_,i)=><button key={i} aria-label={`Alternativa ${['vermelha','azul','amarela','verde'][i] || i+1}`} disabled={isOwner||selected!==null||secondsLeft===0||busy} className={`liveoption option${i} ${selected===i?'chosen':''}`} onClick={()=>answer(i)}>{isOwner && <><b>{String.fromCharCode(65+i)}</b>{currentQuestion?.options[i]}</>}</button>)}</div>{isOwner ? <><div className="answer-progress">{answerCount} de {players.length} respostas recebidas</div><button className="primary full" onClick={advance} disabled={busy}>{room.questionIndex+1===room.questionCount?'Finalizar partida':'Avançar pergunta'} <Play size={16}/></button><p className="muted" style={{textAlign:'center',marginTop:8}}>{room.advanceMode==='automatic'?'Avanço automático após todos responderem ou quando o tempo acabar.':'Modo manual: o apresentador controla o avanço.'}</p></> : <div className="phone-status">{selected===null?`Escolha uma cor • ${secondsLeft}s restantes`:'Resposta marcada! Aguarde a próxima pergunta.'}</div>}</div>}
       {screen==='finished' && <div className="finishedbox"><Trophy size={52}/><h2>Partida encerrada!</h2><p>Obrigado por jogar no KisArena.</p><button className="primary" onClick={leaveRoom}>Voltar ao início</button></div>}</div><aside className="playersbox"><h3><Users size={18}/> Jogadores <span>{players.length}</span></h3>{players.length===0?<p className="muted">Aguardando participantes...</p>:players.map((p,i)=><div className="playerrow" key={p.id}><span className="avatar">{p.name.slice(0,1).toUpperCase()}</span><b>{p.name}</b><small>{p.score} pts</small></div>)}</aside></div></section>}
     <footer><span>© {new Date().getFullYear()} KisArena</span><span>Feito para jogar e aprender.</span></footer>
-  </main>;
+    </main>
+  );
 }
