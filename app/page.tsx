@@ -43,19 +43,19 @@ export default function Home() {
   async function advance() { if (!user || !room) return; await run(() => nextQuestion(room.code, user.uid)); setSelected(null); }
   async function begin() { if (!user || !room) return; await run(() => startRoom(room.code, user.uid)); }
   function leaveRoom() { setRoomPin(''); setRoom(null); setPlayers([]); setSelected(null); setHostQuestions([]); setAnswerCount(0); setScreen('home'); }
-  const selectCategory = (name: string) => {
+  function selectCategory(name: string) {
     setSelectedCategory(name);
     requestAnimationFrame(() => document.getElementById('quiz-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-  };
-  const createInCategory = () => {
+  }
+  function createInCategory() {
     const fresh = blankQuiz();
     fresh.category = selectedCategory === 'Todas' ? 'Conhecimentos Gerais' : selectedCategory;
     setQuiz(fresh);
     setScreen('editor');
-  };
-  if (!authReady || !firebaseReady) return null;
-  return (
-    <main className="shell">
+  }
+  if (!authReady) return <main className="center"><div className="loader"/>Carregando KisArena...</main>;
+  if (!firebaseReady) return <main className="center"><section className="panel"><h1>KisArena</h1><p>Configure as variáveis NEXT_PUBLIC_FIREBASE no ambiente para iniciar.</p></section></main>;
+  return <main className="shell">
     <header className="topbar"><button className="brand" onClick={() => { setScreen('home'); setMessage(''); }}><span className="brandmark">K</span><span>KisArena</span></button><div className="topright">{user && !user.isAnonymous ? <><span className="userlabel">{user.displayName || user.email}</span><button className="iconbtn" title="Sair" onClick={() => run(() => signOut(auth))}><LogOut size={18}/></button></> : user?.isAnonymous ? <span className="userlabel">Jogador convidado</span> : <span className="userlabel">Aprender jogando</span>}</div></header>
     {message && <div className="notice" role="status">{message}<button onClick={() => setMessage('')}>×</button></div>}
     {screen === 'home' && <>
