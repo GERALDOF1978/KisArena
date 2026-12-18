@@ -27,6 +27,16 @@ function parseDelimited(text: string): string[][] {
   if (row.some(v => v !== '')) rows.push(row);
   return rows;
 }
+function repairMojibake(value: string): string {
+  if (!/(?:Ã[\u0080-\u00BF]|Â[\u0080-\u00BF])/.test(value)) return value;
+  try {
+    const bytes = Uint8Array.from(Array.from(value, ch => ch.charCodeAt(0)).filter(code => code <= 255));
+    const repaired = new TextDecoder('utf-8').decode(bytes);
+    const badBefore = (value.match(/(?:Ã[\u0080-\u00BF]|Â[\u0080-\u00BF])/g) || []).length;
+    const badAfter = (repaired.match(/(?:Ã[\u0080-\u00BF]|Â[\u0080-\u00BF])/g) || []).length;
+    return badAfter < badBefore ? repaired : value;
+  } catch { return value; }
+}
 const headers = ['nome_quiz','categoria','pergunta','tipo','resposta_a','resposta_b','resposta_c','resposta_d','correta','tempo_segundos','imagem_url'];
 const normalize = (value: string) => value.replace(/^\uFEFF/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/[\s-]+/g, '_');
 export default function QuizSpreadsheetTools({quiz,onImport}:{quiz:Quiz;onImport:(quiz:Quiz)=>void}) {
@@ -39,7 +49,7 @@ export default function QuizSpreadsheetTools({quiz,onImport}:{quiz:Quiz;onImport
   if(!file)return;setBusy(true);setStatus('Lendo planilha...');
   try{
    const rows=parseDelimited((await file.text()).replace(/^\uFEFF/,''));if(rows.length<2)throw new Error('A planilha não tem perguntas.');
-   const original=rows[0].map(normalize);
+   const cleanRows=rows.map(row=>row.map(repairMojibake));\n   const original=cleanRows[0].map(normalize);
    const aliases:Record<string,string[]> = {
     pergunta:['pergunta','questao','questao_pergunta','question','enunciado'],
     tipo:['tipo','tipo_pergunta','formato'],
@@ -60,7 +70,7 @@ export default function QuizSpreadsheetTools({quiz,onImport}:{quiz:Quiz;onImport
    const get=(r:string[],key:string)=>indexes[key]>=0?r[indexes[key]]||'':'';
    const questions:QuizQuestion[]=[];
    for(let i=1;i<rows.length;i++){
-    const r=rows[i];const prompt=get(r,'pergunta');if(!prompt)continue;
+    const r=cleanRows[i];const prompt=get(r,'pergunta');if(!prompt)continue;
     const type=/verdadeiro|falso|truefalse/i.test(get(r,'tipo'))?'truefalse':'multiple';
     const options=type==='truefalse'?['Verdadeiro','Falso']:[get(r,'resposta_a'),get(r,'resposta_b'),get(r,'resposta_c'),get(r,'resposta_d')].filter((v,j)=>j<2||v);
     const correctRaw=get(r,'correta').trim();const letters=['A','B','C','D'];let correctIndex=letters.indexOf(correctRaw.toUpperCase());
@@ -86,7 +96,7 @@ export default function QuizSpreadsheetTools({quiz,onImport}:{quiz:Quiz;onImport
      setStatus('Imagem '+done+' de '+withImages+' processada em WebP...');
     }
    }
-   const first=rows[1];onImport({...quiz,title:get(first,'nome_quiz')||quiz.title,category:get(first,'categoria')||quiz.category||'Conhecimentos Gerais',questions});
+   const first=cleanRows[1];onImport({...quiz,title:get(first,'nome_quiz')||quiz.title,category:get(first,'categoria')||quiz.category||'Conhecimentos Gerais',questions});
    setStatus(questions.length+' perguntas importadas'+(withImages?' e '+withImages+' imagem(ns) convertidas para WebP e enviadas ao ImgBB':'')+'. Revise e salve o quiz.');
   }catch(e){setStatus((e as Error).message||'Não foi possível ler a planilha.');}
   finally{setBusy(false);if(fileRef.current)fileRef.current.value='';}
