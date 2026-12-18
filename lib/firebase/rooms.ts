@@ -71,7 +71,9 @@ export async function nextQuestion(pin: string, uid: string) {
         if (answer && answer.optionIndex === correct) {
           const elapsedMs = Math.max(0, Number(answer.submittedAt || questionStartedAt) - questionStartedAt);
           const durationMs = Math.max(1, questionSeconds * 1000);
-          const speedFactor = Math.max(0.5, 1 - 0.5 * Math.min(1, elapsedMs / durationMs));
+          // Pontuação linear: cada segundo consumido reduz os pontos proporcionalmente.
+          // Em 60s: 1s ≈ 983 pts, 31s ≈ 483 pts, 59s ≈ 17 pts e 60s = 0.
+          const speedFactor = Math.max(0, 1 - Math.min(1, elapsedMs / durationMs));
           const points = Math.round(1000 * speedFactor);
           tx.update(player.ref, { score: increment(points) });
         }
