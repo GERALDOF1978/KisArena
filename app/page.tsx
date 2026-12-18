@@ -5,7 +5,7 @@ import { addDoc, collection, deleteDoc, doc, getDocs, onSnapshot, query, orderBy
 import { auth, db, firebaseReady, googleProvider } from '@/lib/firebase/client';
 import { createRoom, joinRoom, nextQuestion, startRoom, submitAnswer, watchAnswerCount, watchHostQuestions, watchPlayers, watchRoom } from '@/lib/firebase/rooms';
 import { deleteQuiz, saveQuiz, subscribeQuizzes } from '@/lib/firebase/quizzes';
-import type { Player, Quiz, QuizQuestion, Room } from '@/types';
+import type { Player, Quiz, QuizQuestion, Room, RoomQuestion } from '@/types';
 import { sampleQuizzes } from '@/lib/sample-quizzes';
 import { Plus, Play, Users, LogOut, Trash2, BookOpen, Radio, Trophy, ArrowLeft, CheckCircle2, Copy, Sparkles } from 'lucide-react';
 
@@ -17,7 +17,7 @@ export default function Home() {
   const [quizzes, setQuizzes] = useState<Quiz[]>([]); const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [screen, setScreen] = useState<'home'|'editor'|'lobby'|'game'|'join'|'finished'>('home');
   const [pinInput, setPinInput] = useState(''); const [playerName, setPlayerName] = useState(''); const [roomPin, setRoomPin] = useState('');
-  const [room, setRoom] = useState<Room | null>(null); const [players, setPlayers] = useState<Player[]>([]); const [selected, setSelected] = useState<number | null>(null); const [hostQuestions, setHostQuestions] = useState<QuizQuestion[]>([]); const [answerCount, setAnswerCount] = useState(0); const [secondsLeft, setSecondsLeft] = useState(20); const [advanceMode, setAdvanceMode] = useState<'automatic'|'manual'>('automatic');
+  const [room, setRoom] = useState<Room | null>(null); const [players, setPlayers] = useState<Player[]>([]); const [selected, setSelected] = useState<number | null>(null); const [hostQuestions, setHostQuestions] = useState<RoomQuestion[]>([]); const [answerCount, setAnswerCount] = useState(0); const [secondsLeft, setSecondsLeft] = useState(20); const [advanceMode, setAdvanceMode] = useState<'automatic'|'manual'>('automatic');
   const [busy, setBusy] = useState(false); const [message, setMessage] = useState('');
   useEffect(() => onAuthStateChanged(auth, u => { setUser(u); setAuthReady(true); }), []);
   useEffect(() => { if (!user || user.isAnonymous) { setQuizzes([]); return; } return subscribeQuizzes(user.uid, setQuizzes); }, [user]);
