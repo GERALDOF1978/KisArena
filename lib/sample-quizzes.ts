@@ -4,6 +4,7 @@ export const sampleQuizzes: Quiz[] = [
   {
     id: 'modelo-conhecimentos-gerais',
     title: 'Conhecimentos gerais',
+    category: 'Conhecimentos Gerais',
     description: 'Um desafio divertido com perguntas de cultura geral.',
     questions: [
       { id: 'cg-1', text: 'Qual é o maior planeta do Sistema Solar?', options: ['Terra', 'Júpiter', 'Marte', 'Vênus'], correctIndex: 1, seconds: 20 },
@@ -16,6 +17,7 @@ export const sampleQuizzes: Quiz[] = [
   {
     id: 'modelo-ciencias-natureza',
     title: 'Ciências e natureza',
+    category: 'Ciências',
     description: 'Perguntas sobre corpo humano, meio ambiente e ciência.',
     questions: [
       { id: 'cn-1', text: 'Qual órgão bombeia o sangue pelo corpo?', options: ['Pulmão', 'Coração', 'Estômago', 'Rim'], correctIndex: 1, seconds: 20 },
@@ -28,6 +30,7 @@ export const sampleQuizzes: Quiz[] = [
   {
     id: 'modelo-brasil-historia-geografia',
     title: 'Brasil: história e geografia',
+    category: 'História',
     description: 'Teste seus conhecimentos sobre o nosso país.',
     questions: [
       { id: 'br-1', text: 'Qual é a capital do Brasil?', options: ['Rio de Janeiro', 'São Paulo', 'Brasília', 'Salvador'], correctIndex: 2, seconds: 20 },
