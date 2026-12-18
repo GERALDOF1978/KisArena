@@ -49,7 +49,8 @@ export default function QuizSpreadsheetTools({quiz,onImport}:{quiz:Quiz;onImport
   if(!file)return;setBusy(true);setStatus('Lendo planilha...');
   try{
    const rows=parseDelimited((await file.text()).replace(/^\uFEFF/,''));if(rows.length<2)throw new Error('A planilha não tem perguntas.');
-   const cleanRows=rows.map(row=>row.map(repairMojibake));\n   const original=cleanRows[0].map(normalize);
+   const cleanRows=rows.map(row=>row.map(repairMojibake));
+   const original=cleanRows[0].map(normalize);
    const aliases:Record<string,string[]> = {
     pergunta:['pergunta','questao','questao_pergunta','question','enunciado'],
     tipo:['tipo','tipo_pergunta','formato'],
