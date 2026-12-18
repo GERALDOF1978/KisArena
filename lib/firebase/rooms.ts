@@ -4,7 +4,7 @@ import type { Quiz, Room, Player, RoomQuestion } from '@/types';
 
 const code = () => Math.floor(100000 + Math.random() * 900000).toString();
 export async function createRoom(uid: string, hostName: string, quiz: Quiz, advanceMode: 'automatic'|'manual' = 'automatic'): Promise<string> {
-  const questions: RoomQuestion[] = quiz.questions.map(({ id, text, options, seconds, type }) => ({ id, text, options: type === 'truefalse' ? ['Verdadeiro','Falso'] : options, seconds, type: type || 'multiple' }));
+  const questions: RoomQuestion[] = quiz.questions.map(({ id, text, options, seconds, type, imageUrl }) => ({ id, text, options: type === 'truefalse' ? ['Verdadeiro','Falso'] : options, seconds, type: type || 'multiple', imageUrl: imageUrl || '' }));
   for (let attempt = 0; attempt < 5; attempt++) {
     const pin = code(); const roomRef = doc(db, 'rooms', pin);
     try {
