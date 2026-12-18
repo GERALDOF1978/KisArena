@@ -69,7 +69,8 @@ export default function QuizSpreadsheetTools({quiz,onImport}:{quiz:Quiz;onImport
    const missing=['pergunta','resposta_a','resposta_b','correta'].filter(k=>indexes[k]<0);
    if(missing.length)throw new Error('Não reconheci as colunas: '+missing.join(', ')+'. Use o modelo KisArena ou os cabeçalhos pergunta, resposta_a, resposta_b e correta.');
    const get=(r:string[],key:string)=>indexes[key]>=0?r[indexes[key]]||'':'';
-   const questions:QuizQuestion[]=[];\n   const questionMeta:Array<{title:string;category:string}>=[];
+   const questions:QuizQuestion[]=[];
+   const questionMeta:Array<{title:string;category:string}>=[];
    for(let i=1;i<rows.length;i++){
     const r=cleanRows[i];const prompt=get(r,'pergunta');if(!prompt)continue;
     const type=/verdadeiro|falso|truefalse/i.test(get(r,'tipo'))?'truefalse':'multiple';
@@ -81,7 +82,8 @@ export default function QuizSpreadsheetTools({quiz,onImport}:{quiz:Quiz;onImport
     if(type==='multiple'&&options.length<2)throw new Error('Alternativas incompletas na linha '+(i+1)+'.');
     const seconds=Number(get(r,'tempo_segundos'))||20;const imageUrl=get(r,'imagem_url').trim();
     if(imageUrl&&!/^https?:\/\//i.test(imageUrl))throw new Error('URL de imagem inválida na linha '+(i+1)+'.');
-    questions.push({id:crypto.randomUUID(),text:prompt,options,correctIndex,seconds:Math.min(180,Math.max(5,seconds)),type,...(imageUrl?{imageUrl}: {})});\n    questionMeta.push({title:get(r,'nome_quiz')||quiz.title,category:get(r,'categoria')||'Conhecimentos Gerais'});
+    questions.push({id:crypto.randomUUID(),text:prompt,options,correctIndex,seconds:Math.min(180,Math.max(5,seconds)),type,...(imageUrl?{imageUrl}: {})});
+    questionMeta.push({title:get(r,'nome_quiz')||quiz.title,category:get(r,'categoria')||'Conhecimentos Gerais'});
    }
    if(!questions.length)throw new Error('Nenhuma pergunta válida foi encontrada.');
    const withImages=questions.filter(q=>q.imageUrl).length;
@@ -97,8 +99,20 @@ export default function QuizSpreadsheetTools({quiz,onImport}:{quiz:Quiz;onImport
      setStatus('Imagem '+done+' de '+withImages+' processada em WebP...');
     }
    }
-   const first=cleanRows[1];onImport({...quiz,title:get(first,'nome_quiz')||quiz.title,category:get(first,'categoria')||quiz.category||'Conhecimentos Gerais',questions});
-   setStatus(questions.length+' perguntas importadas'+(withImages?' e '+withImages+' imagem(ns) convertidas para WebP e enviadas ao ImgBB':'')+'. Revise e salve o quiz.');
+   const groups=new Map<string,{title:string;category:string;questions:QuizQuestion[]}>();
+   questions.forEach((question,index)=>{
+    const meta=questionMeta[index];
+    const title=meta.title||quiz.title;
+    const category=meta.category||'Conhecimentos Gerais';
+    const key=title.trim().toLocaleLowerCase('pt-BR')+'::'+category.trim().toLocaleLowerCase('pt-BR');
+    const group=groups.get(key)||{title,category,questions:[]};
+    group.questions.push(question);groups.set(key,group);
+   });
+   const imported:Quiz[]=Array.from(groups.values()).map((group,index)=>({
+    ...quiz,id:index===0?quiz.id:crypto.randomUUID(),title:group.title,category:group.category,questions:group.questions
+   }));
+   onImport(imported);
+   setStatus(questions.length+' perguntas organizadas em '+imported.length+' quiz(es) por nome e categoria'+(withImages?' e '+withImages+' imagem(ns) convertidas para WebP e enviadas ao ImgBB':'')+'. Revise e salve o primeiro quiz.');
   }catch(e){setStatus((e as Error).message||'Não foi possível ler a planilha.');}
   finally{setBusy(false);if(fileRef.current)fileRef.current.value='';}
  }
