@@ -3,19 +3,32 @@ import { useRef, useState } from 'react';
 import type { Quiz, QuizQuestion } from '@/types';
 import { Download, FileSpreadsheet, Upload } from 'lucide-react';
 
-function parseCsv(text: string): string[][] {
-  const rows: string[][]=[]; let row:string[]=[]; let cell=''; let quoted=false;
-  for(let i=0;i<text.length;i++){
-    const ch=text[i];
-    if(ch==='"'&&text[i+1]==='"'&&quoted){cell+='"';i++;}
-    else if(ch==='"'){quoted=!quoted;}
-    else if(ch===';'&&!quoted){row.push(cell.trim());cell='';}
-    else if((ch==='\\n'||ch==='\\r')&&!quoted){if(ch==='\\r'&&text[i+1]==='\\n')i++;row.push(cell.trim());if(row.some(v=>v!==''))rows.push(row);row=[];cell='';}
-    else cell+=ch;
+function parseDelimited(text: string): string[][] {
+  const sample = text.replace(/^\\uFEFF/, '').split(/\\r?\\n/).slice(0, 5).join('\\n');
+  const candidates = [';', ',', '\\t'];
+  const delimiter = candidates
+    .map(char => ({ char, count: (sample.match(new RegExp(char === '\\t' ? '\\t' : char === ';' ? ';' : ',', 'g')) || []).length }))
+    .sort((a, b) => b.count - a.count)[0].char;
+  const rows: string[][] = [];
+  let row: string[] = [], cell = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '"' && text[i + 1] === '"' && quoted) { cell += '"'; i++; }
+    else if (ch === '"') quoted = !quoted;
+    else if (ch === delimiter && !quoted) { row.push(cell.trim()); cell = ''; }
+    else if ((ch === '\\n' || ch === '\\r') && !quoted) {
+      if (ch === '\\r' && text[i + 1] === '\\n') i++;
+      row.push(cell.trim());
+      if (row.some(v => v !== '')) rows.push(row);
+      row = []; cell = '';
+    } else cell += ch;
   }
-  row.push(cell.trim());if(row.some(v=>v!==''))rows.push(row);return rows;
+  row.push(cell.trim());
+  if (row.some(v => v !== '')) rows.push(row);
+  return rows;
 }
-const headers=['nome_quiz','categoria','pergunta','tipo','resposta_a','resposta_b','resposta_c','resposta_d','correta','tempo_segundos','imagem_url'];
+const headers = ['nome_quiz','categoria','pergunta','tipo','resposta_a','resposta_b','resposta_c','resposta_d','correta','tempo_segundos','imagem_url'];
+const normalize = (value: string) => value.replace(/^\\uFEFF/, '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().trim().replace(/[\\s-]+/g, '_');
 export default function QuizSpreadsheetTools({quiz,onImport}:{quiz:Quiz;onImport:(quiz:Quiz)=>void}) {
  const fileRef=useRef<HTMLInputElement>(null);const [status,setStatus]=useState('');const [busy,setBusy]=useState(false);
  function downloadTemplate(){
@@ -25,34 +38,52 @@ export default function QuizSpreadsheetTools({quiz,onImport}:{quiz:Quiz;onImport
  async function importFile(file?:File){
   if(!file)return;setBusy(true);setStatus('Lendo planilha...');
   try{
-   const raw=await file.text();const rows=parseCsv(raw);if(rows.length<2)throw new Error('A planilha não tem perguntas.');
-   const header=rows[0].map(v=>v.toLowerCase().replace(/^\\uFEFF/,''));const idx=(name:string)=>header.indexOf(name);
-   for(const key of ['pergunta','tipo','resposta_a','resposta_b','correta','tempo_segundos'])if(idx(key)<0)throw new Error('Colunas obrigatórias ausentes. Baixe o modelo KisArena.');
-   const get=(r:string[],key:string)=>idx(key)>=0?r[idx(key)]||'':'';
+   const rows=parseDelimited((await file.text()).replace(/^\\uFEFF/,''));if(rows.length<2)throw new Error('A planilha não tem perguntas.');
+   const original=rows[0].map(normalize);
+   const aliases:Record<string,string[]> = {
+    pergunta:['pergunta','questao','questao_pergunta','question','enunciado'],
+    tipo:['tipo','tipo_pergunta','formato'],
+    resposta_a:['resposta_a','alternativa_a','opcao_a','a'],
+    resposta_b:['resposta_b','alternativa_b','opcao_b','b'],
+    resposta_c:['resposta_c','alternativa_c','opcao_c','c'],
+    resposta_d:['resposta_d','alternativa_d','opcao_d','d'],
+    correta:['correta','resposta_correta','gabarito','alternativa_correta','resposta'],
+    tempo_segundos:['tempo_segundos','tempo','segundos','duracao'],
+    nome_quiz:['nome_quiz','quiz','titulo','nome'],
+    categoria:['categoria','tema'],
+    imagem_url:['imagem_url','url_imagem','imagem','image_url','image']
+   };
+   const indexes:Record<string,number>={};
+   for(const [key,names] of Object.entries(aliases)) indexes[key]=original.findIndex(h=>names.includes(h));
+   const missing=['pergunta','resposta_a','resposta_b','correta'].filter(k=>indexes[k]<0);
+   if(missing.length)throw new Error('Não reconheci as colunas: '+missing.join(', ')+'. Use o modelo KisArena ou os cabeçalhos pergunta, resposta_a, resposta_b e correta.');
+   const get=(r:string[],key:string)=>indexes[key]>=0?r[indexes[key]]||'':'';
    const questions:QuizQuestion[]=[];
    for(let i=1;i<rows.length;i++){
-    const r=rows[i];const type=/verdadeiro|falso|truefalse/i.test(get(r,'tipo'))?'truefalse':'multiple';
-    const options=type==='truefalse'?['Verdadeiro','Falso']:[get(r,'resposta_a'),get(r,'resposta_b'),get(r,'resposta_c'),get(r,'resposta_d')];
+    const r=rows[i];const prompt=get(r,'pergunta');if(!prompt)continue;
+    const type=/verdadeiro|falso|truefalse/i.test(get(r,'tipo'))?'truefalse':'multiple';
+    const options=type==='truefalse'?['Verdadeiro','Falso']:[get(r,'resposta_a'),get(r,'resposta_b'),get(r,'resposta_c'),get(r,'resposta_d')].filter((v,j)=>j<2||v);
     const correctRaw=get(r,'correta').trim();const letters=['A','B','C','D'];let correctIndex=letters.indexOf(correctRaw.toUpperCase());
     if(correctIndex<0&&/^[1-4]$/.test(correctRaw))correctIndex=Number(correctRaw)-1;
     if(correctIndex<0)correctIndex=options.findIndex(o=>o.toLowerCase()===correctRaw.toLowerCase());
-    if(correctIndex<0)throw new Error('Resposta correta inválida na linha '+(i+1)+'. Use A, B, C ou D.');
-    if(type==='multiple'&&options.some(o=>!o))throw new Error('Alternativas incompletas na linha '+(i+1)+'.');
+    if(correctIndex<0||correctIndex>=options.length)throw new Error('Resposta correta inválida na linha '+(i+1)+'. Use A, B, C ou D.');
+    if(type==='multiple'&&options.length<2)throw new Error('Alternativas incompletas na linha '+(i+1)+'.');
     const seconds=Number(get(r,'tempo_segundos'))||20;const imageUrl=get(r,'imagem_url').trim();
     if(imageUrl&&!/^https?:\\/\\//i.test(imageUrl))throw new Error('URL de imagem inválida na linha '+(i+1)+'.');
-    questions.push({id:crypto.randomUUID(),text:get(r,'pergunta'),options,correctIndex,seconds:Math.min(180,Math.max(5,seconds)),type,...(imageUrl?{imageUrl}: {})});
+    questions.push({id:crypto.randomUUID(),text:prompt,options,correctIndex,seconds:Math.min(180,Math.max(5,seconds)),type,...(imageUrl?{imageUrl}: {})});
    }
-   if(questions.some(q=>!q.text))throw new Error('Existe pergunta sem texto.');
+   if(!questions.length)throw new Error('Nenhuma pergunta válida foi encontrada.');
    const withImages=questions.filter(q=>q.imageUrl).length;
    if(withImages){
     setStatus('Otimizando '+withImages+' imagem(ns) em WebP e enviando ao ImgBB...');
+    let done=0;
     for(let i=0;i<questions.length;i++){
      const url=questions[i].imageUrl;if(!url)continue;
      const response=await fetch('/api/upload-image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({imageUrl:url})});
      const result=await response.json();
      if(!response.ok||!result.url)throw new Error('Falha na imagem da linha '+(i+2)+': '+(result.error||'não foi possível enviar ao ImgBB.'));
-     questions[i]={...questions[i],imageUrl:result.url};
-     setStatus('Imagem '+(i+1)+' de '+withImages+' processada em WebP...');
+     questions[i]={...questions[i],imageUrl:result.url};done++;
+     setStatus('Imagem '+done+' de '+withImages+' processada em WebP...');
     }
    }
    const first=rows[1];onImport({...quiz,title:get(first,'nome_quiz')||quiz.title,category:get(first,'categoria')||quiz.category||'Conhecimentos Gerais',questions});
@@ -60,5 +91,5 @@ export default function QuizSpreadsheetTools({quiz,onImport}:{quiz:Quiz;onImport
   }catch(e){setStatus((e as Error).message||'Não foi possível ler a planilha.');}
   finally{setBusy(false);if(fileRef.current)fileRef.current.value='';}
  }
- return <div className="spreadsheet-tools"><div><FileSpreadsheet/><div><b>Importar perguntas por planilha</b><small>Inclua a coluna imagem_url com um link direto da imagem. Na importação, ela será convertida para WebP e enviada ao ImgBB.</small></div></div><button type="button" className="secondary small" onClick={downloadTemplate}><Download size={15}/> Baixar modelo</button><button type="button" className="primary small" disabled={busy} onClick={()=>fileRef.current?.click()}><Upload size={15}/> {busy?'Importando...':'Importar CSV'}</button><input ref={fileRef} type="file" accept=".csv,text/csv" hidden onChange={e=>void importFile(e.target.files?.[0])}/>{status&&<p role="status">{status}</p>}</div>;
+ return <div className="spreadsheet-tools"><div><FileSpreadsheet/><div><b>Importar perguntas por planilha</b><small>O KisArena reconhece CSV separado por ponto e vírgula, vírgula ou tabulação. Links da coluna imagem_url são convertidos para WebP e enviados ao ImgBB.</small></div></div><button type="button" className="secondary small" onClick={downloadTemplate}><Download size={15}/> Baixar modelo</button><button type="button" className="primary small" disabled={busy} onClick={()=>fileRef.current?.click()}><Upload size={15}/> {busy?'Importando...':'Importar CSV'}</button><input ref={fileRef} type="file" accept=".csv,text/csv" hidden onChange={e=>void importFile(e.target.files?.[0])}/>{status&&<p role="status">{status}</p>}</div>;
 }
