@@ -4,10 +4,10 @@ import type { Quiz, QuizQuestion } from '@/types';
 import { Download, FileSpreadsheet, Upload } from 'lucide-react';
 
 function parseDelimited(text: string): string[][] {
-  const sample = text.replace(/^\\uFEFF/, '').split(/\\r?\\n/).slice(0, 5).join('\\n');
-  const candidates = [';', ',', '\\t'];
+  const sample = text.replace(/^\uFEFF/, '').split(/\r?\n/).slice(0, 5).join('\n');
+  const candidates = [';', ',', '\t'];
   const delimiter = candidates
-    .map(char => ({ char, count: (sample.match(new RegExp(char === '\\t' ? '\\t' : char === ';' ? ';' : ',', 'g')) || []).length }))
+    .map(char => ({ char, count: (sample.match(new RegExp(char === '\t' ? '\t' : char === ';' ? ';' : ',', 'g')) || []).length }))
     .sort((a, b) => b.count - a.count)[0].char;
   const rows: string[][] = [];
   let row: string[] = [], cell = '', quoted = false;
@@ -16,8 +16,8 @@ function parseDelimited(text: string): string[][] {
     if (ch === '"' && text[i + 1] === '"' && quoted) { cell += '"'; i++; }
     else if (ch === '"') quoted = !quoted;
     else if (ch === delimiter && !quoted) { row.push(cell.trim()); cell = ''; }
-    else if ((ch === '\\n' || ch === '\\r') && !quoted) {
-      if (ch === '\\r' && text[i + 1] === '\\n') i++;
+    else if ((ch === '\n' || ch === '\r') && !quoted) {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
       row.push(cell.trim());
       if (row.some(v => v !== '')) rows.push(row);
       row = []; cell = '';
@@ -28,17 +28,17 @@ function parseDelimited(text: string): string[][] {
   return rows;
 }
 const headers = ['nome_quiz','categoria','pergunta','tipo','resposta_a','resposta_b','resposta_c','resposta_d','correta','tempo_segundos','imagem_url'];
-const normalize = (value: string) => value.replace(/^\\uFEFF/, '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().trim().replace(/[\\s-]+/g, '_');
+const normalize = (value: string) => value.replace(/^\uFEFF/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/[\s-]+/g, '_');
 export default function QuizSpreadsheetTools({quiz,onImport}:{quiz:Quiz;onImport:(quiz:Quiz)=>void}) {
  const fileRef=useRef<HTMLInputElement>(null);const [status,setStatus]=useState('');const [busy,setBusy]=useState(false);
  function downloadTemplate(){
   const lines=[headers.join(';'),['Meu Quiz de exemplo','Conhecimentos Gerais','Qual é a capital do Brasil?','multipla escolha','Brasília','São Paulo','Rio de Janeiro','Salvador','A','20','https://exemplo.com/imagem-pergunta.jpg'].join(';'),['Meu Quiz de exemplo','Conhecimentos Gerais','O Brasil fica na América do Sul?','verdadeiro ou falso','Verdadeiro','Falso','','','A','15',''].join(';')];
-  const blob=new Blob(['\\uFEFF'+lines.join('\\r\\n')],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='modelo-kisarena.csv';a.click();URL.revokeObjectURL(url);
+  const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='modelo-kisarena.csv';a.click();URL.revokeObjectURL(url);
  }
  async function importFile(file?:File){
   if(!file)return;setBusy(true);setStatus('Lendo planilha...');
   try{
-   const rows=parseDelimited((await file.text()).replace(/^\\uFEFF/,''));if(rows.length<2)throw new Error('A planilha não tem perguntas.');
+   const rows=parseDelimited((await file.text()).replace(/^\uFEFF/,''));if(rows.length<2)throw new Error('A planilha não tem perguntas.');
    const original=rows[0].map(normalize);
    const aliases:Record<string,string[]> = {
     pergunta:['pergunta','questao','questao_pergunta','question','enunciado'],
@@ -69,7 +69,7 @@ export default function QuizSpreadsheetTools({quiz,onImport}:{quiz:Quiz;onImport
     if(correctIndex<0||correctIndex>=options.length)throw new Error('Resposta correta inválida na linha '+(i+1)+'. Use A, B, C ou D.');
     if(type==='multiple'&&options.length<2)throw new Error('Alternativas incompletas na linha '+(i+1)+'.');
     const seconds=Number(get(r,'tempo_segundos'))||20;const imageUrl=get(r,'imagem_url').trim();
-    if(imageUrl&&!/^https?:\\/\\//i.test(imageUrl))throw new Error('URL de imagem inválida na linha '+(i+1)+'.');
+    if(imageUrl&&!/^https?:\/\//i.test(imageUrl))throw new Error('URL de imagem inválida na linha '+(i+1)+'.');
     questions.push({id:crypto.randomUUID(),text:prompt,options,correctIndex,seconds:Math.min(180,Math.max(5,seconds)),type,...(imageUrl?{imageUrl}: {})});
    }
    if(!questions.length)throw new Error('Nenhuma pergunta válida foi encontrada.');
