@@ -57,7 +57,9 @@ export async function nextQuestion(pin: string, uid: string) {
     getDocs(collection(db, 'rooms', pin, 'players')),
   ]);
   const correct = keySnap.data()?.answers?.[index];
-  const answered = new Map(answerSnap.docs.map(d => [d.data().playerId as string, d.data().optionIndex as number]));
+  const questionStartedAt = Number(current.data().questionStartedAt || Date.now());
+  const questionSeconds = Number(current.data().questionSeconds?.[index] || 20);
+  const answered = new Map(answerSnap.docs.map(d => [d.data().playerId as string, d.data()]));
   const marker = doc(db, 'rooms', pin, 'scored', String(index));
   await runTransaction(db, async tx => {
     const [roomNow, markerNow] = await Promise.all([tx.get(ref), tx.get(marker)]);
@@ -65,7 +67,14 @@ export async function nextQuestion(pin: string, uid: string) {
     if (roomNow.data().questionIndex !== index) throw new Error('A pergunta já mudou.');
     if (!markerNow.exists()) {
       for (const player of playerSnap.docs) {
-        if (answered.get(player.id) === correct) tx.update(player.ref, { score: increment(1000) });
+        const answer = answered.get(player.id);
+        if (answer && answer.optionIndex === correct) {
+          const elapsedMs = Math.max(0, Number(answer.submittedAt || questionStartedAt) - questionStartedAt);
+          const durationMs = Math.max(1, questionSeconds * 1000);
+          const speedFactor = Math.max(0.5, 1 - 0.5 * Math.min(1, elapsedMs / durationMs));
+          const points = Math.round(1000 * speedFactor);
+          tx.update(player.ref, { score: increment(points) });
+        }
       }
       tx.set(marker, { completedAt: Date.now() });
     }
@@ -76,7 +85,11 @@ export async function nextQuestion(pin: string, uid: string) {
 export async function submitAnswer(pin: string, playerId: string, questionIndex: number, optionIndex: number) {
   const roomRef = doc(db, 'rooms', pin); const answerRef = doc(db, 'rooms', pin, 'answers', `${playerId}_${questionIndex}`);
   await runTransaction(db, async tx => {
-    const room = await tx.get(roomRef); if (!room.exists() || room.data().status !== 'question' || room.data().questionIndex !== questionIndex) throw new Error('O tempo desta pergunta terminou.');
+    const room = await tx.get(roomRef);
+    if (!room.exists() || room.data().status !== 'question' || room.data().questionIndex !== questionIndex) throw new Error('O tempo desta pergunta terminou.');
+    const startedAt = Number(room.data().questionStartedAt || Date.now());
+    const seconds = Number(room.data().questionSeconds?.[questionIndex] || 20);
+    if (Date.now() > startedAt + seconds * 1000) throw new Error('O tempo desta pergunta terminou.');
     const prior = await tx.get(answerRef); if (prior.exists()) throw new Error('Você já respondeu esta pergunta.');
     tx.set(answerRef, { playerId, questionIndex, optionIndex, submittedAt: Date.now() });
   });
