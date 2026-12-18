@@ -10,7 +10,7 @@ export async function createRoom(uid: string, hostName: string, quiz: Quiz, adva
     try {
       await runTransaction(db, async tx => {
         const exists = await tx.get(roomRef); if (exists.exists()) throw new Error('PIN_COLLISION');
-        tx.set(roomRef, { code: pin, ownerUid: uid, hostName, title: quiz.title, status: 'lobby', questionIndex: -1, questionCount: questions.length, advanceMode, createdAt: Date.now(), createdAtServer: serverTimestamp() });
+        tx.set(roomRef, { code: pin, ownerUid: uid, hostName, title: quiz.title, status: 'lobby', questionIndex: -1, questionCount: questions.length, optionCounts: questions.map(q => q.options.length), questionSeconds: questions.map(q => q.seconds), advanceMode, createdAt: Date.now(), createdAtServer: serverTimestamp() });
         tx.set(doc(db, 'roomContent', pin), { ownerUid: uid, questions });
         tx.set(doc(db, 'roomKeys', pin), { ownerUid: uid, answers: quiz.questions.map(q => q.correctIndex) });
       });
