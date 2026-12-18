@@ -9,11 +9,12 @@ service cloud.firestore {
     match /rooms/{pin} {
       allow read: if true;
       allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid && request.resource.data.status == 'lobby';
-      allow update, delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+      allow update, delete: if roomOwner(pin);
       match /players/{playerId} {
         allow read: if true;
         allow create: if signedIn() && request.auth.uid == playerId && get(/databases/$(database)/documents/rooms/$(pin)).data.status == 'lobby';
-        allow update: if signedIn() && request.auth.uid == playerId && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']);
+        allow update: if (signedIn() && request.auth.uid == playerId && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']))
+          || (roomOwner(pin) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['score']));
         allow delete: if signedIn() && (request.auth.uid == playerId || roomOwner(pin));
       }
       match /answers/{answerId} {
@@ -27,6 +28,10 @@ service cloud.firestore {
         allow update, delete: if false;
       }
       match /scored/{scoreId} { allow read, write: if roomOwner(pin); }
+    }
+    match /roomContent/{pin} {
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid && getAfter(/databases/$(database)/documents/rooms/$(pin)).data.ownerUid == request.auth.uid;
+      allow read, update, delete: if roomOwner(pin);
     }
     match /roomKeys/{pin} {
       allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid && getAfter(/databases/$(database)/documents/rooms/$(pin)).data.ownerUid == request.auth.uid;
