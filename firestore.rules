@@ -31,7 +31,7 @@ service cloud.firestore {
     }
     match /roomContent/{pin} {
       allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid && getAfter(/databases/$(database)/documents/rooms/$(pin)).data.ownerUid == request.auth.uid;
-      allow read, update, delete: if roomOwner(pin);
+      allow read: if true;\n      allow update, delete: if roomOwner(pin);
     }
     match /roomKeys/{pin} {
       allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid && getAfter(/databases/$(database)/documents/rooms/$(pin)).data.ownerUid == request.auth.uid;
