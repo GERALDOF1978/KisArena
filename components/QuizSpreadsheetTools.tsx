@@ -4,10 +4,20 @@ import type { Quiz, QuizQuestion } from '@/types';
 import { Download, FileSpreadsheet, Upload } from 'lucide-react';
 
 function parseDelimited(text: string): string[][] {
-  const sample = text.replace(/^\uFEFF/, '').split(/\r?\n/).slice(0, 5).join('\n');
+  // Detecta o separador somente pelo cabeçalho: vírgulas dentro das perguntas
+  // não podem fazer o parser escolher o delimitador errado.
+  const firstLine = text.replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0] || '';
   const candidates = [';', ',', '\t'];
   const delimiter = candidates
-    .map(char => ({ char, count: (sample.match(new RegExp(char === '\t' ? '\t' : char === ';' ? ';' : ',', 'g')) || []).length }))
+    .map(char => {
+      let quoted = false, count = 0;
+      for (let i = 0; i < firstLine.length; i++) {
+        if (firstLine[i] === '"' && firstLine[i + 1] === '"' && quoted) i++;
+        else if (firstLine[i] === '"') quoted = !quoted;
+        else if (firstLine[i] === char && !quoted) count++;
+      }
+      return { char, count };
+    })
     .sort((a, b) => b.count - a.count)[0].char;
   const rows: string[][] = [];
   let row: string[] = [], cell = '', quoted = false;
@@ -100,13 +110,15 @@ export default function QuizSpreadsheetTools({quiz,onImport}:{quiz:Quiz;onImport
     }
    }
    const groups=new Map<string,{title:string;category:string;questions:QuizQuestion[]}>();
+   const normalizeGroupValue=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
    questions.forEach((question,index)=>{
     const meta=questionMeta[index];
-    const title=meta.title||quiz.title;
-    const category=meta.category||'Conhecimentos Gerais';
-    const key=title.trim().toLocaleLowerCase('pt-BR')+'::'+category.trim().toLocaleLowerCase('pt-BR');
-    const group=groups.get(key)||{title,category,questions:[]};
-    group.questions.push(question);groups.set(key,group);
+    const title=(meta.title||quiz.title).trim()||quiz.title;
+    const category=(meta.category||'Conhecimentos Gerais').trim()||'Conhecimentos Gerais';
+    const key=normalizeGroupValue(title)+'::'+normalizeGroupValue(category);
+    let group=groups.get(key);
+    if(!group){group={title,category,questions:[]};groups.set(key,group);}
+    group.questions.push(question);
    });
    const imported:Quiz[]=Array.from(groups.values()).map((group,index)=>({
     ...quiz,id:index===0?quiz.id:crypto.randomUUID(),title:group.title,category:group.category,questions:group.questions
