@@ -43,8 +43,16 @@ export default function Home() {
   async function advance() { if (!user || !room) return; await run(() => nextQuestion(room.code, user.uid)); setSelected(null); }
   async function begin() { if (!user || !room) return; await run(() => startRoom(room.code, user.uid)); }
   function leaveRoom() { setRoomPin(''); setRoom(null); setPlayers([]); setSelected(null); setHostQuestions([]); setAnswerCount(0); setScreen('home'); }
-  function selectCategory(name:string) { setSelectedCategory(name); requestAnimationFrame(() => document.getElementById('quiz-results')?.scrollIntoView({behavior:'smooth',block:'start'})); }
-  function createInCategory() { const fresh=blankQuiz(); fresh.category=selectedCategory==='Todas'?'Conhecimentos Gerais':selectedCategory; setQuiz(fresh); setScreen('editor'); }
+  const selectCategory = (name: string) => {
+    setSelectedCategory(name);
+    requestAnimationFrame(() => document.getElementById('quiz-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
+  const createInCategory = () => {
+    const fresh = blankQuiz();
+    fresh.category = selectedCategory === 'Todas' ? 'Conhecimentos Gerais' : selectedCategory;
+    setQuiz(fresh);
+    setScreen('editor');
+  };
   if (!authReady || !firebaseReady) return null;
   return (
     <main className="shell">
