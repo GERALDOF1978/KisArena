@@ -18,9 +18,12 @@ service cloud.firestore {
         allow delete: if signedIn() && (request.auth.uid == playerId || roomOwner(pin));
       }
       match /answers/{answerId} {
-        allow read: if roomOwner(pin);
+        allow read: if roomOwner(pin) || (signedIn() && resource.data.playerId == request.auth.uid);
         allow create: if signedIn()
           && request.resource.data.playerId == request.auth.uid
+          && request.resource.data.optionIndex is int
+          && request.resource.data.optionIndex >= 0
+          && request.resource.data.questionIndex is int
           && exists(/databases/$(database)/documents/rooms/$(pin)/players/$(request.auth.uid))
           && get(/databases/$(database)/documents/rooms/$(pin)).data.status == 'question'
           && request.resource.data.questionIndex == get(/databases/$(database)/documents/rooms/$(pin)).data.questionIndex
