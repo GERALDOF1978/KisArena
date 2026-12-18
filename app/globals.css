@@ -42,3 +42,12 @@
 .player-question-image{max-height:25vh;margin:10px auto 16px}
 .panel-question-image{max-height:34vh}
 @media(max-width:760px){.question-image-preview{max-height:210px}.live-question-image{max-height:27vh}.player-question-image{max-height:22vh}.panel-question-image{max-height:28vh}}
+
+/* QR Code de entrada da partida */
+.lobby-qr{display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap;margin:22px auto 14px;padding:16px;background:#101a30;border:1px solid #4c6a9b66;border-radius:16px;max-width:560px;text-align:left}
+.lobby-qr img{width:148px;height:148px;object-fit:contain;background:#fff;border-radius:10px;padding:7px}
+.lobby-qr div{display:grid;gap:8px;max-width:280px}.lobby-qr b{font:700 18px 'Space Grotesk';color:#f7f9ff}.lobby-qr span{font-size:13px;color:#aab8d3;line-height:1.5}
+.panel-qr{display:flex;align-items:center;justify-content:center;gap:clamp(18px,3vw,36px);margin:24px auto 4px;padding:clamp(14px,2vw,24px);background:#111e39;border:1px solid #4d6b9c;border-radius:20px;max-width:720px;text-align:left;box-shadow:0 16px 40px #0004}
+.panel-qr img{width:clamp(145px,18vw,220px);height:clamp(145px,18vw,220px);padding:8px;background:white;border-radius:12px}
+.panel-qr div{display:grid;gap:10px}.panel-qr b{color:#7deeff;font-size:clamp(14px,1.7vw,20px);letter-spacing:1px}.panel-qr span{color:#dce7fa;font-size:clamp(13px,1.5vw,18px)}.panel-qr small{color:#9eacc7;font-size:12px;overflow-wrap:anywhere}
+@media(max-width:600px){.lobby-qr{flex-direction:column;text-align:center}.lobby-qr div{justify-items:center}.panel-qr{flex-direction:column;text-align:center}.panel-qr div{justify-items:center}.panel-qr img{width:160px;height:160px}}
