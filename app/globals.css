@@ -81,3 +81,7 @@
   .category-home.compact .category-heading{margin-bottom:8px}
   .category-home.compact .category-grid{margin-right:-17px;padding-right:17px}
 }
+
+/* Controle de participantes inativos pelo apresentador */
+.remove-player{margin-left:6px;padding:5px 8px;border-radius:7px;background:#ff6c8b18;border:1px solid #ff6c8b55;color:#ff9bb0;font-size:10px;font-weight:700;white-space:nowrap}.remove-player:hover{background:#ff6c8b30}
+@media(max-width:760px){.remove-player{padding:5px 6px;font-size:9px}}
