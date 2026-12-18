@@ -1,16 +1,17 @@
-import { collection, doc, getDoc, getDocs, increment, onSnapshot, query, runTransaction, serverTimestamp, setDoc, updateDoc, Unsubscribe, where } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, increment, onSnapshot, query, runTransaction, serverTimestamp, Unsubscribe, updateDoc, where } from 'firebase/firestore';
 import { db } from './client';
-import type { Quiz, Room, Player } from '@/types';
+import type { Quiz, Room, Player, RoomQuestion } from '@/types';
 
 const code = () => Math.floor(100000 + Math.random() * 900000).toString();
-export async function createRoom(uid: string, hostName: string, quiz: Quiz): Promise<string> {
-  const questions = quiz.questions.map(({ id, text, options, seconds }) => ({ id, text, options, seconds }));
+export async function createRoom(uid: string, hostName: string, quiz: Quiz, advanceMode: 'automatic'|'manual' = 'automatic'): Promise<string> {
+  const questions: RoomQuestion[] = quiz.questions.map(({ id, text, options, seconds, type }) => ({ id, text, options: type === 'truefalse' ? ['Verdadeiro','Falso'] : options, seconds, type: type || 'multiple' }));
   for (let attempt = 0; attempt < 5; attempt++) {
     const pin = code(); const roomRef = doc(db, 'rooms', pin);
     try {
       await runTransaction(db, async tx => {
         const exists = await tx.get(roomRef); if (exists.exists()) throw new Error('PIN_COLLISION');
-        tx.set(roomRef, { code: pin, ownerUid: uid, hostName, title: quiz.title, status: 'lobby', questionIndex: -1, questions, createdAt: Date.now(), createdAtServer: serverTimestamp() });
+        tx.set(roomRef, { code: pin, ownerUid: uid, hostName, title: quiz.title, status: 'lobby', questionIndex: -1, questionCount: questions.length, advanceMode, createdAt: Date.now(), createdAtServer: serverTimestamp() });
+        tx.set(doc(db, 'roomContent', pin), { ownerUid: uid, questions });
         tx.set(doc(db, 'roomKeys', pin), { ownerUid: uid, answers: quiz.questions.map(q => q.correctIndex) });
       });
       return pin;
@@ -31,44 +32,46 @@ export async function joinRoom(pinInput: string, playerId: string, playerName: s
 export function watchRoom(pin: string, callback: (room: Room | null) => void): Unsubscribe {
   return onSnapshot(doc(db, 'rooms', pin), snap => callback(snap.exists() ? ({ id: snap.id, ...snap.data() } as Room) : null));
 }
+export function watchHostQuestions(pin: string, callback: (questions: RoomQuestion[]) => void): Unsubscribe {
+  return onSnapshot(doc(db, 'roomContent', pin), snap => callback(snap.exists() ? (snap.data().questions as RoomQuestion[]) : []));
+}
 export function watchPlayers(pin: string, callback: (players: Player[]) => void): Unsubscribe {
   return onSnapshot(collection(db, 'rooms', pin, 'players'), snap => callback(snap.docs.map(d => ({ id: d.id, ...d.data() } as Player))));
+}
+export function watchAnswerCount(pin: string, questionIndex: number, callback: (count: number) => void): Unsubscribe {
+  return onSnapshot(query(collection(db, 'rooms', pin, 'answers'), where('questionIndex', '==', questionIndex)), snap => callback(snap.size));
 }
 export async function startRoom(pin: string, uid: string) {
   const ref = doc(db, 'rooms', pin); const snap = await getDoc(ref);
   if (!snap.exists() || snap.data().ownerUid !== uid) throw new Error('Somente o apresentador pode iniciar.');
-  await updateDoc(ref, { status: 'question', questionIndex: 0 });
+  await updateDoc(ref, { status: 'question', questionIndex: 0, questionStartedAt: Date.now() });
 }
 export async function nextQuestion(pin: string, uid: string) {
-  const ref = doc(db, 'rooms', pin);
-  const current = await getDoc(ref);
+  const ref = doc(db, 'rooms', pin); const current = await getDoc(ref);
   if (!current.exists() || current.data().ownerUid !== uid) throw new Error('Ação não autorizada.');
   const index = current.data().questionIndex as number;
-  if (index >= 0) {
-    const [keySnap, answerSnap, playerSnap] = await Promise.all([
-      getDoc(doc(db, 'roomKeys', pin)),
-      getDocs(query(collection(db, 'rooms', pin, 'answers'), where('questionIndex', '==', index))),
-      getDocs(collection(db, 'rooms', pin, 'players')),
-    ]);
-    const correct = keySnap.data()?.answers?.[index];
-    const answered = new Map(answerSnap.docs.map(d => [d.data().playerId as string, d.data().optionIndex as number]));
-    const marker = doc(db, 'rooms', pin, 'scored', String(index));
-    await runTransaction(db, async tx => {
-      const [roomNow, markerNow] = await Promise.all([tx.get(ref), tx.get(marker)]);
-      if (!roomNow.exists() || roomNow.data().ownerUid !== uid) throw new Error('Ação não autorizada.');
-      if (roomNow.data().questionIndex !== index) throw new Error('A pergunta já mudou.');
-      if (!markerNow.exists()) {
-        for (const player of playerSnap.docs) {
-          if (answered.get(player.id) === correct) tx.update(player.ref, { score: increment(1000) });
-        }
-        tx.set(marker, { completedAt: Date.now() });
+  if (index < 0) throw new Error('A partida ainda não começou.');
+  const [keySnap, answerSnap, playerSnap] = await Promise.all([
+    getDoc(doc(db, 'roomKeys', pin)),
+    getDocs(query(collection(db, 'rooms', pin, 'answers'), where('questionIndex', '==', index))),
+    getDocs(collection(db, 'rooms', pin, 'players')),
+  ]);
+  const correct = keySnap.data()?.answers?.[index];
+  const answered = new Map(answerSnap.docs.map(d => [d.data().playerId as string, d.data().optionIndex as number]));
+  const marker = doc(db, 'rooms', pin, 'scored', String(index));
+  await runTransaction(db, async tx => {
+    const [roomNow, markerNow] = await Promise.all([tx.get(ref), tx.get(marker)]);
+    if (!roomNow.exists() || roomNow.data().ownerUid !== uid) throw new Error('Ação não autorizada.');
+    if (roomNow.data().questionIndex !== index) throw new Error('A pergunta já mudou.');
+    if (!markerNow.exists()) {
+      for (const player of playerSnap.docs) {
+        if (answered.get(player.id) === correct) tx.update(player.ref, { score: increment(1000) });
       }
-      const next = index + 1;
-      tx.update(ref, next >= roomNow.data().questions.length ? { status: 'finished' } : { questionIndex: next });
-    });
-  } else {
-    await updateDoc(ref, { status: 'finished' });
-  }
+      tx.set(marker, { completedAt: Date.now() });
+    }
+    const next = index + 1;
+    tx.update(ref, next >= roomNow.data().questionCount ? { status: 'finished' } : { questionIndex: next, questionStartedAt: Date.now() });
+  });
 }
 export async function submitAnswer(pin: string, playerId: string, questionIndex: number, optionIndex: number) {
   const roomRef = doc(db, 'rooms', pin); const answerRef = doc(db, 'rooms', pin, 'answers', `${playerId}_${questionIndex}`);
