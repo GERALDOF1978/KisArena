@@ -6,7 +6,7 @@ import type { Player, Room, RoomQuestion } from '@/types';
 import { Maximize2, Users, Radio, Trophy } from 'lucide-react';
 
 export default function PanelPage({params}:{params:{pin:string}}) {
- const pin=(params.pin||'').replace(/\\D/g,'').slice(0,6);
+ const pin=(params.pin||'').replace(/\D/g,'').slice(0,6);
  const [room,setRoom]=useState<Room|null>(null);const [allQuestions,setAllQuestions]=useState<RoomQuestion[]>([]);const question=room&&room.questionIndex>=0?allQuestions[room.questionIndex]||null:null;const [players,setPlayers]=useState<Player[]>([]);const [seconds,setSeconds]=useState(0);const [error,setError]=useState('');
  useEffect(()=>{if(!firebaseReady||pin.length!==6)return;const stopRoom=onSnapshot(doc(db,'rooms',pin),snap=>{if(!snap.exists()){setRoom(null);setError('Este código não está disponível.');return;}setRoom({id:snap.id,...snap.data()} as Room);setError('');},e=>setError(e.message));const stopContent=onSnapshot(doc(db,'roomContent',pin),snap=>{const qs=snap.data()?.questions as RoomQuestion[]|undefined;setAllQuestions(qs||[]);});const stopPlayers=onSnapshot(collection(db,'rooms',pin,'players'),snap=>setPlayers(snap.docs.map(d=>({id:d.id,...d.data()} as Player))));return()=>{stopRoom();stopContent();stopPlayers();};},[pin,firebaseReady]);
  useEffect(()=>{if(!room||room.status!=='question'||!room.questionStartedAt)return;const update=()=>setSeconds(Math.max(0,Math.ceil(((room.questionStartedAt||Date.now())+(room.questionSeconds?.[room.questionIndex]||20)*1000-Date.now())/1000)));update();const t=window.setInterval(update,250);return()=>window.clearInterval(t);},[room?.questionStartedAt,room?.questionIndex,room?.status,room?.questionSeconds]);
