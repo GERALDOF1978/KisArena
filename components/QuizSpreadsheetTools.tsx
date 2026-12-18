@@ -39,7 +39,7 @@ function repairMojibake(value: string): string {
 }
 const headers = ['nome_quiz','categoria','pergunta','tipo','resposta_a','resposta_b','resposta_c','resposta_d','correta','tempo_segundos','imagem_url'];
 const normalize = (value: string) => value.replace(/^\uFEFF/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/[\s-]+/g, '_');
-export default function QuizSpreadsheetTools({quiz,onImport}:{quiz:Quiz;onImport:(quiz:Quiz)=>void}) {
+export default function QuizSpreadsheetTools({quiz,onImport}:{quiz:Quiz;onImport:(quizzes:Quiz[])=>void}) {
  const fileRef=useRef<HTMLInputElement>(null);const [status,setStatus]=useState('');const [busy,setBusy]=useState(false);
  function downloadTemplate(){
   const lines=[headers.join(';'),['Meu Quiz de exemplo','Conhecimentos Gerais','Qual é a capital do Brasil?','multipla escolha','Brasília','São Paulo','Rio de Janeiro','Salvador','A','20','https://exemplo.com/imagem-pergunta.jpg'].join(';'),['Meu Quiz de exemplo','Conhecimentos Gerais','O Brasil fica na América do Sul?','verdadeiro ou falso','Verdadeiro','Falso','','','A','15',''].join(';')];
@@ -68,7 +68,7 @@ export default function QuizSpreadsheetTools({quiz,onImport}:{quiz:Quiz;onImport
    const missing=['pergunta','resposta_a','resposta_b','correta'].filter(k=>indexes[k]<0);
    if(missing.length)throw new Error('Não reconheci as colunas: '+missing.join(', ')+'. Use o modelo KisArena ou os cabeçalhos pergunta, resposta_a, resposta_b e correta.');
    const get=(r:string[],key:string)=>indexes[key]>=0?r[indexes[key]]||'':'';
-   const questions:QuizQuestion[]=[];
+   const questions:QuizQuestion[]=[];\n   const questionMeta:Array<{title:string;category:string}>=[];
    for(let i=1;i<rows.length;i++){
     const r=cleanRows[i];const prompt=get(r,'pergunta');if(!prompt)continue;
     const type=/verdadeiro|falso|truefalse/i.test(get(r,'tipo'))?'truefalse':'multiple';
@@ -80,7 +80,7 @@ export default function QuizSpreadsheetTools({quiz,onImport}:{quiz:Quiz;onImport
     if(type==='multiple'&&options.length<2)throw new Error('Alternativas incompletas na linha '+(i+1)+'.');
     const seconds=Number(get(r,'tempo_segundos'))||20;const imageUrl=get(r,'imagem_url').trim();
     if(imageUrl&&!/^https?:\/\//i.test(imageUrl))throw new Error('URL de imagem inválida na linha '+(i+1)+'.');
-    questions.push({id:crypto.randomUUID(),text:prompt,options,correctIndex,seconds:Math.min(180,Math.max(5,seconds)),type,...(imageUrl?{imageUrl}: {})});
+    questions.push({id:crypto.randomUUID(),text:prompt,options,correctIndex,seconds:Math.min(180,Math.max(5,seconds)),type,...(imageUrl?{imageUrl}: {})});\n    questionMeta.push({title:get(r,'nome_quiz')||quiz.title,category:get(r,'categoria')||'Conhecimentos Gerais'});
    }
    if(!questions.length)throw new Error('Nenhuma pergunta válida foi encontrada.');
    const withImages=questions.filter(q=>q.imageUrl).length;
