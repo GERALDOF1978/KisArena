@@ -62,21 +62,26 @@ export default function EnemStudy({ onBack }: { onBack: () => void }) {
     setScore(null);
     try {
       const languageParam = day === '1' ? `&language=${language}` : '';
-      const response = await fetch(`/api/enem/questions?year=${year}${languageParam}`, { cache: 'no-store' });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || 'Não foi possível carregar a prova.');
-      const received = (payload.questions || []) as EnemQuestion[];
-      // A API deve entregar o caderno completo. A escolha inglês/espanhol
-      // é aplicada localmente às cinco questões de língua estrangeira.
-      const unique = received.filter((question, index, all) => {
-        const firstDayLanguageItem = question.index >= 1 && question.index <= 5 && Boolean(question.language);
-        if (firstDayLanguageItem && question.language !== language) return false;
-        if (question.index >= 1 && question.index <= 5 && !question.language) {
-          return !all.some(item => item.index === question.index && Boolean(item.language));
-        }
-        if (question.index > 5 && question.language) return false;
-        return all.findIndex(item => item.index === question.index && item.language === question.language) === index;
-      });
+      const received: EnemQuestion[] = [];
+      let offset = 0;
+      let hasMore = true;
+      let pageCount = 0;
+
+      // A ENEM API limita cada página a 50 questões e a uma chamada por segundo.
+      while (hasMore && pageCount < 5) {
+        if (pageCount > 0) await new Promise(resolve => setTimeout(resolve, 1100));
+        const response = await fetch(`/api/enem/questions?year=${year}${languageParam}&offset=${offset}`, { cache: 'no-store' });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || 'Não foi possível carregar a prova.');
+        received.push(...((payload.questions || []) as EnemQuestion[]));
+        hasMore = Boolean(payload.metadata?.hasMore);
+        offset += 50;
+        pageCount += 1;
+      }
+
+      const unique = received.filter((question, index, all) =>
+        all.findIndex(item => item.index === question.index && item.language === question.language) === index
+      );
       if (unique.filter(question => question.index >= firstQuestion && question.index <= lastQuestion).length < 80) {
         throw new Error('A prova retornou questões insuficientes para este dia.');
       }
