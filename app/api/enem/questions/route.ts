@@ -7,32 +7,37 @@ export async function GET(request: NextRequest) {
   const language = request.nextUrl.searchParams.get('language');
 
   if (!/^20(0[9]|1[0-9]|2[0-3])$/.test(year) || (language && !['ingles', 'espanhol'].includes(language))) {
-    return NextResponse.json({ error: 'Ano ou idioma inválido. O acervo disponível vai de 2009 a 2023.' }, { status: 400 });
+    return NextResponse.json({ error: 'Ano ou idioma inválido. O acervo integrado vai de 2009 a 2023.' }, { status: 400 });
   }
 
   try {
-    const pages = await Promise.all([0, 100].map(async offset => {
-      const params = new URLSearchParams({ limit: '100', offset: String(offset) });
-      if (language) params.set('language', language);
-      const response = await fetch(`https://api.enem.dev/v1/exams/${year}/questions?${params.toString()}`, {
-        next: { revalidate: 86400 },
-        headers: { Accept: 'application/json' },
-      });
-      if (!response.ok) throw new Error(`API ENEM respondeu ${response.status}`);
-      const payload = await response.json();
-      if (!Array.isArray(payload.questions)) throw new Error('Formato de resposta inválido');
-      return payload.questions;
-    }));
+    // Uma única chamada evita atingir o limite de 1 requisição por segundo da API.
+    const params = new URLSearchParams({ limit: '200', offset: '0' });
+    if (language) params.set('language', language);
 
-    const questions = pages.flat().filter((question, index, all) =>
-      all.findIndex(item => item.index === question.index && item.language === question.language) === index
-    );
+    const response = await fetch(`https://api.enem.dev/v1/exams/${year}/questions?${params.toString()}`, {
+      next: { revalidate: 86400 },
+      headers: { Accept: 'application/json' },
+    });
+
+    if (response.status === 429) {
+      return NextResponse.json(
+        { error: 'O banco ENEM está recebendo muitas consultas. Aguarde alguns segundos e tente novamente.' },
+        { status: 429, headers: { 'Retry-After': response.headers.get('Retry-After') || '10' } },
+      );
+    }
+    if (!response.ok) throw new Error(`API ENEM respondeu ${response.status}`);
+
+    const payload = await response.json();
+    if (!Array.isArray(payload.questions)) throw new Error('Formato de resposta inválido');
+
+    const questions = payload.questions;
     if (questions.length < 170) {
       return NextResponse.json({ error: 'A edição retornou um conjunto incompleto de questões.' }, { status: 502 });
     }
 
     return NextResponse.json(
-      { year: Number(year), total: questions.length, questions },
+      { year: Number(year), metadata: payload.metadata ?? null, total: questions.length, questions },
       { headers: { 'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800' } },
     );
   } catch {
