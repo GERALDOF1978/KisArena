@@ -47,3 +47,12 @@ Validar duplicidade por edição + aplicação + dia + caderno + número da ques
 - Não alterar regras Firestore existentes sem necessidade comprovada.
 - Não importar PDFs em massa nem executar scraping agressivo.
 - Não apresentar links externos como experiência principal do aluno: o fluxo do simulado deve permanecer dentro do KisArena.
+
+## Primeira carga de dados — ENEM 2025
+- Importado em `data/enem/2025-regular-d1-caderno1-azul.json` o gabarito oficial do 1º dia, aplicação regular, caderno 1 (azul).
+- Inclui chaves separadas de inglês e espanhol para as questões 1 a 5 e gabarito comum das questões seguintes.
+- Fonte do caderno: https://download.inep.gov.br/enem/provas_e_gabaritos/2025_PV_impresso_D1_CD1.pdf
+- Fonte do gabarito: https://download.inep.gov.br/enem/provas_e_gabaritos/2025_GB_impresso_D1_CD1.pdf
+- Situação: gabarito estruturado, aguardando conferência independente; enunciados, textos de apoio e imagens ainda não foram importados nem liberados.
+- Não misturar com outras cores de caderno, aplicações especiais ou reaplicação: cada combinação terá seu próprio identificador e gabarito.
+
