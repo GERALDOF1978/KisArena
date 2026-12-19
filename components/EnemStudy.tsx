@@ -66,9 +66,17 @@ export default function EnemStudy({ onBack }: { onBack: () => void }) {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || 'Não foi possível carregar a prova.');
       const received = (payload.questions || []) as EnemQuestion[];
-      const unique = received.filter((question, index, all) =>
-        all.findIndex(item => item.index === question.index && item.language === question.language) === index
-      );
+      // A API deve entregar o caderno completo. A escolha inglês/espanhol
+      // é aplicada localmente às cinco questões de língua estrangeira.
+      const unique = received.filter((question, index, all) => {
+        const firstDayLanguageItem = question.index >= 1 && question.index <= 5 && Boolean(question.language);
+        if (firstDayLanguageItem && question.language !== language) return false;
+        if (question.index >= 1 && question.index <= 5 && !question.language) {
+          return !all.some(item => item.index === question.index && Boolean(item.language));
+        }
+        if (question.index > 5 && question.language) return false;
+        return all.findIndex(item => item.index === question.index && item.language === question.language) === index;
+      });
       if (unique.filter(question => question.index >= firstQuestion && question.index <= lastQuestion).length < 80) {
         throw new Error('A prova retornou questões insuficientes para este dia.');
       }
