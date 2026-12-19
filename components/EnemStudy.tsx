@@ -22,7 +22,6 @@ export default function EnemStudy({ onBack }: { onBack: () => void }) {
   const [view, setView] = useState<'catalog'|'practice'|'result'>('catalog');
   const [answer, setAnswer] = useState<number | null>(null);
   const [submitted, setSubmitted] = useState(false);
-  const [showDemo, setShowDemo] = useState(false);
 
   const yearDescription = useMemo(() => year < 2009
     ? 'As edições de 1998 a 2008 seguem o formato histórico, com prova de dia único.'
@@ -33,7 +32,6 @@ export default function EnemStudy({ onBack }: { onBack: () => void }) {
     setAnswer(null);
     setSubmitted(false);
     setView('practice');
-    setShowDemo(true);
   }
   function finishDemo() {
     if (answer === null) return;
