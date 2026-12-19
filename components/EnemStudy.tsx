@@ -162,7 +162,6 @@ export default function EnemStudy({ onBack }: { onBack: () => void }) {
     {view === 'exam' && <>
       <div className="enem-practice enem-full-exam">
         <div className="enem-practice-top"><span className="eyebrow">SIMULADO ENEM {year} • {day}º DIA</span><span><Clock3 size={15}/> 90 questões</span></div>
-        {day === '1' && <label className="enem-language">Língua estrangeira<select value={language} onChange={event => setLanguage(event.target.value as 'ingles' | 'espanhol')}><option value="ingles">Inglês</option><option value="espanhol">Espanhol</option></select></label>}
         <div className="enem-question-meta"><span>{disciplineNames[activeQuestion?.discipline || ''] || 'ENEM'}</span><span>Questão {current} de 180</span></div>
         <div className="enem-answer-nav">{activeQuestions.map(question => <button key={question.index} className={(current === question.index ? 'current ' : '') + (answers[question.index] ? 'answered' : '')} onClick={() => setCurrent(question.index)}>{question.index}</button>)}</div>
         {activeQuestion ? <div className="enem-question-content">
