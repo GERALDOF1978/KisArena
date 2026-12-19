@@ -1,7 +1,36 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ArrowLeft, BookOpen, CalendarDays, CheckCircle2, Clock3, GraduationCap, Layers3, Play, RotateCcw, Trophy } from 'lucide-react';
+import { ArrowLeft, BookOpen, CalendarDays, CheckCircle2, Clock3, GraduationCap, Layers3, Play, RotateCcw, Trophy, FileCheck2, ShieldAlert } from 'lucide-react';
+import dayOne from '@/data/enem/2025-regular-d1-caderno1-azul.json';
+import dayTwo from '@/data/enem/2025-regular-d2-caderno7-azul.json';
+
+type AnswerPaper = {
+  edition: number;
+  application: string;
+  day: number;
+  booklet: number;
+  color: string;
+  rightsStatus: string;
+  publicationStatus: string;
+  officialExamUrl: string;
+  officialAnswerKeyUrl: string;
+  sections: Array<{ area: string; firstQuestion: number; lastQuestion: number; answers: unknown[] | Record<string, unknown> }>;
+};
+const importedPapers: AnswerPaper[] = [dayOne as AnswerPaper, dayTwo as AnswerPaper];
+function paperStats(paper: AnswerPaper) {
+  let total = 0;
+  let annulled = 0;
+  for (const section of paper.sections) {
+    const answers = section.answers;
+    const values = Array.isArray(answers)
+      ? answers
+      : Object.values(answers).flatMap(value => Array.isArray(value) ? value : []);
+    total += values.length;
+    annulled += values.filter(value => value === null).length;
+  }
+  return { total, annulled };
+}
 
 type DemoQuestion = { prompt: string; options: string[]; answer: number; explanation: string; area: string };
 const demoQuestion: DemoQuestion = {
@@ -53,7 +82,7 @@ export default function EnemStudy({ onBack }: { onBack: () => void }) {
         <h1>Simulados <em>ENEM</em></h1>
         <p>Prepare-se com provas organizadas por edição. Faça simulados, acompanhe seus resultados e revise os conteúdos sem sair do KisArena.</p>
         <div className="enem-stats">
-          <div><b>1998–2026</b><span>Acervo de edições</span></div>
+          <div><b>1998–2026</b><span>Anos catalogáveis</span></div>
           <div><b>5 alternativas</b><span>Formato de resposta</span></div>
           <div><b>100% interno</b><span>Experiência KisArena</span></div>
         </div>
@@ -75,10 +104,13 @@ export default function EnemStudy({ onBack }: { onBack: () => void }) {
       <article className="enem-edition-card">
         <div className="enem-edition-top"><div className="enem-year">{year}</div><div><span className="eyebrow">{examFormat(year)}</span><h3>ENEM {year}</h3><p>{application === 'regular' ? 'Aplicação regular' : application === 'ppl' ? 'Pessoas privadas de liberdade (PPL)' : 'Reaplicação'}</p></div><CalendarDays size={25}/></div>
         <p className="enem-year-description">{yearDescription}</p>
-        <div className="enem-paper-row"><div><Layers3 size={18}/><span>{year < 2009 ? 'Prova de dia único' : day + 'º dia de aplicação'}</span></div><span className="enem-pending">Questões em preparação</span></div>
-        <div className="enem-paper-row"><div><BookOpen size={18}/><span>Caderno e gabarito oficial</span></div><span className="enem-pending">Aguardando importação validada</span></div>
-        <p className="enem-rights-note">O catálogo já está organizado. As questões oficiais serão liberadas aqui após conferência do caderno, gabarito, imagens e autorização de uso. Não vamos exibir conteúdo incompleto ou respostas sem validação.</p>
-        <button className="secondary" onClick={startDemo}><Play size={16}/> Experimentar o formato do simulado</button>
+        {(() => {
+          const paper = importedPapers.find(item => item.edition === year && item.application === application && String(item.day) === day);
+          if (!paper) return <><div className="enem-paper-row"><div><Layers3 size={18}/><span>{year < 2009 ? 'Prova de dia único' : day + 'º dia de aplicação'}</span></div><span className="enem-pending">Ainda não importado</span></div><p className="enem-rights-note">Esta edição está no catálogo de referência, mas ainda não tem caderno e gabarito importados e conferidos no KisArena. A demonstração abaixo usa uma questão autoral, não oficial.</p></>;
+          const stats = paperStats(paper);
+          return <><div className="enem-paper-row"><div><Layers3 size={18}/><span>{paper.day}º dia • Caderno {paper.booklet} • {paper.color}</span></div><span className="enem-loaded"><FileCheck2 size={13}/> Gabarito importado</span></div><div className="enem-paper-row"><div><BookOpen size={18}/><span>{stats.total} posições de resposta • {paper.sections.length} áreas</span></div><span className="enem-pending">Somente gabarito</span></div>{stats.annulled > 0 && <div className="enem-paper-row"><div><ShieldAlert size={18}/><span>{stats.annulled} questões anuladas</span></div><span className="enem-pending">Sem alternativa</span></div>}<p className="enem-rights-note">O gabarito está estruturado para revisão editorial. Os enunciados, textos de apoio, alternativas e imagens ainda não foram incorporados. Por isso, este caderno ainda não pode ser iniciado como prova. O conteúdo oficial só será liberado após conferência e validação dos direitos de uso.</p></>;
+        })()}
+        <button className="secondary" onClick={startDemo}><Play size={16}/> Experimentar questão autoral</button>
       </article>
 
       <div className="enem-section-head enem-practice-head"><div><span className="eyebrow">TREINO IMEDIATO</span><h2>Experimente uma questão</h2><p>Questão autoral de demonstração para testar o funcionamento das cinco alternativas.</p></div></div>
