@@ -4,16 +4,13 @@ export const revalidate = 86400;
 
 export async function GET(request: NextRequest) {
   const year = request.nextUrl.searchParams.get('year') || '';
-  const language = request.nextUrl.searchParams.get('language');
-
-  if (!/^20(0[9]|1[0-9]|2[0-3])$/.test(year) || (language && !['ingles', 'espanhol'].includes(language))) {
+  if (!/^20(0[9]|1[0-9]|2[0-3])$/.test(year)) {
     return NextResponse.json({ error: 'Ano ou idioma inválido. O acervo integrado vai de 2009 a 2023.' }, { status: 400 });
   }
 
   try {
     // Uma única chamada evita atingir o limite de 1 requisição por segundo da API.
     const params = new URLSearchParams({ limit: '200', offset: '0' });
-    if (language) params.set('language', language);
 
     const response = await fetch(`https://api.enem.dev/v1/exams/${year}/questions?${params.toString()}`, {
       next: { revalidate: 86400 },
