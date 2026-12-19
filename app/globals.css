@@ -108,3 +108,22 @@
 @media(max-width:680px){.study-entry{align-items:flex-start;flex-direction:column}.study-entry-copy{align-items:flex-start}.study-entry .primary{width:100%}.enem-filter-grid{grid-template-columns:1fr}.enem-section-head{align-items:flex-start;flex-direction:column}.enem-paper-row{align-items:flex-start;flex-direction:column}.enem-pending{white-space:normal}.enem-stats{gap:18px}.enem-stats div{min-width:calc(50% - 12px)}.enem-edition-top{gap:11px}.enem-year{width:56px;height:56px;font-size:19px}.enem-demo-card{padding:13px}.enem-practice-top{align-items:flex-start;flex-direction:column}}
 /* Estado dos gabaritos já importados no catálogo ENEM */
 .enem-loaded{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:30px;background:#43d6a51a;color:#79edc3;font-size:10px;font-weight:800;white-space:nowrap}
+
+/* Simulado ENEM completo: leitor oficial incorporado e cartão-resposta */
+.enem-full-exam{max-width:100%;margin:18px auto}
+.enem-language{display:flex;align-items:center;gap:10px;color:#b9c8df;font-size:12px;margin:16px 0}
+.enem-language select{width:auto;min-width:150px}
+.enem-pdf-wrap{margin:18px 0 24px;border:1px solid #59749b77;border-radius:15px;overflow:hidden;background:#0b1427}
+.enem-pdf-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 15px;background:#172747;color:#eaf1fc;font-size:12px}
+.enem-pdf-head a{color:#73eaf5;text-decoration:none}
+.enem-pdf-wrap iframe{display:block;width:100%;height:min(72vh,780px);border:0;background:#fff}
+.enem-answer-nav{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;margin:15px 0 22px}
+.enem-answer-nav button{padding:9px 2px;border-radius:8px;background:#ffffff0a;border:1px solid #7186aa55;color:#cbd7e9;font-size:11px}
+.enem-answer-nav button.current{border-color:#6ceaf3;background:#42d7dc24;color:#fff;box-shadow:0 0 0 1px #6ceaf355}
+.enem-answer-nav button.answered{background:#43d6a522;border-color:#43d6a577;color:#9af2cf}
+.enem-exam-actions{display:flex;justify-content:space-between;gap:10px;margin:18px 0}
+.enem-result-breakdown{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;width:100%;margin:12px 0}
+.enem-result-breakdown div{display:grid;gap:4px;padding:13px 6px;background:#ffffff0b;border:1px solid #ffffff16;border-radius:12px}
+.enem-result-breakdown b{font:700 24px 'Space Grotesk';color:#72edf5}
+.enem-result-breakdown span{font-size:11px;color:#a9b8d1}
+@media(max-width:680px){.enem-pdf-wrap iframe{height:58vh}.enem-answer-nav{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.enem-answer-nav button{padding:10px 2px}.enem-result-breakdown{grid-template-columns:repeat(2,1fr)}.enem-exam-actions>*{flex:1}.enem-pdf-head{align-items:flex-start;flex-direction:column}}
