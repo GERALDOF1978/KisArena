@@ -104,6 +104,8 @@ export default function EnemStudy({ onBack }: { onBack: () => void }) {
     setSubmitted(false);
   }
 
+  const selectedPaper = importedPapers.find(item => item.edition === year && item.application === application && String(item.day) === day);
+
   return <section className="enem-shell">
     <button className="back" onClick={view === 'catalog' ? onBack : backToCatalog}><ArrowLeft size={17}/> {view === 'catalog' ? 'Voltar ao KisArena' : 'Voltar ao catálogo'}</button>
     {view === 'catalog' && <>
@@ -136,12 +138,12 @@ export default function EnemStudy({ onBack }: { onBack: () => void }) {
         <div className="enem-edition-top"><div className="enem-year">{year}</div><div><span className="eyebrow">{examFormat(year)}</span><h3>ENEM {year}</h3><p>{application === 'regular' ? 'Aplicação regular' : application === 'ppl' ? 'Pessoas privadas de liberdade (PPL)' : 'Reaplicação'}</p></div><CalendarDays size={25}/></div>
         <p className="enem-year-description">{yearDescription}</p>
         {(() => {
-          const paper = importedPapers.find(item => item.edition === year && item.application === application && String(item.day) === day);
+          const paper = selectedPaper;
           if (!paper) return <><div className="enem-paper-row"><div><Layers3 size={18}/><span>{year < 2009 ? 'Prova de dia único' : day + 'º dia de aplicação'}</span></div><span className="enem-pending">Ainda não importado</span></div><p className="enem-rights-note">Esta edição está no catálogo de referência, mas ainda não tem caderno e gabarito importados e conferidos no KisArena. A demonstração abaixo usa uma questão autoral, não oficial.</p></>;
           const stats = paperStats(paper);
           return <><div className="enem-paper-row"><div><Layers3 size={18}/><span>{paper.day}º dia • Caderno {paper.booklet} • {paper.color}</span></div><span className="enem-loaded"><FileCheck2 size={13}/> Gabarito importado</span></div><div className="enem-paper-row"><div><BookOpen size={18}/><span>{stats.total} posições de resposta • {paper.sections.length} áreas</span></div><span className="enem-loaded">Caderno oficial integrado</span></div>{stats.annulled > 0 && <div className="enem-paper-row"><div><ShieldAlert size={18}/><span>{stats.annulled} questões anuladas</span></div><span className="enem-pending">Sem alternativa</span></div>}<p className="enem-rights-note">O caderno completo é exibido dentro do KisArena por meio do PDF oficial hospedado pelo INEP, sem copiar ou hospedar novamente o material. Responda às 90 questões no cartão-resposta e confira o resultado pelo gabarito oficial. A correção é por quantidade de acertos e não reproduz a nota TRI.</p></>;
         })()}
-        {paper.publicationStatus === 'answer_key_only' && <button className="primary full" onClick={() => startFullExam(paper)}><Play size={16}/> Iniciar simulado completo • 90 questões</button>}<button className="secondary" onClick={startDemo}><Play size={16}/> Experimentar questão autoral</button>
+        {selectedPaper?.publicationStatus === 'answer_key_only' && <button className="primary full" onClick={() => startFullExam(selectedPaper)}><Play size={16}/> Iniciar simulado completo • 90 questões</button>}<button className="secondary" onClick={startDemo}><Play size={16}/> Experimentar questão autoral</button>
       </article>
 
       <div className="enem-section-head enem-practice-head"><div><span className="eyebrow">TREINO IMEDIATO</span><h2>Experimente uma questão</h2><p>Questão autoral de demonstração para testar o funcionamento das cinco alternativas.</p></div></div>
