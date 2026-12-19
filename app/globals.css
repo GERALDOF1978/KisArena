@@ -127,3 +127,15 @@
 .enem-result-breakdown b{font:700 24px 'Space Grotesk';color:#72edf5}
 .enem-result-breakdown span{font-size:11px;color:#a9b8d1}
 @media(max-width:680px){.enem-pdf-wrap iframe{height:58vh}.enem-answer-nav{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.enem-answer-nav button{padding:10px 2px}.enem-result-breakdown{grid-template-columns:repeat(2,1fr)}.enem-exam-actions>*{flex:1}.enem-pdf-head{align-items:flex-start;flex-direction:column}}
+
+
+/* ENEM: questões nativas no KisArena, sem leitor de PDF */
+.enem-loading{margin:18px 0;padding:18px;border:1px solid rgba(99,102,241,.24);border-radius:14px;background:rgba(99,102,241,.08);font-weight:700;text-align:center}
+.enem-error{margin:18px 0;padding:16px;border:1px solid rgba(239,68,68,.3);border-radius:14px;background:rgba(239,68,68,.07)}
+.enem-question-content{margin:18px 0 22px;padding:clamp(18px,3vw,30px);border:1px solid rgba(148,163,184,.24);border-radius:18px;background:var(--card, #fff);color:var(--foreground, #172033);box-shadow:0 8px 28px rgba(15,23,42,.06)}
+.enem-question-content h2{margin:0 0 16px;font-size:1.45rem}
+.enem-question-statement{font-size:1rem;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
+.enem-question-image{display:block;max-width:100%;height:auto;max-height:560px;object-fit:contain;margin:18px auto;border-radius:10px}
+.enem-alternatives-intro{margin:18px 0 8px;font-weight:700}
+.enem-option-image{display:block;max-width:100%;max-height:220px;object-fit:contain}
+.enem-options button:disabled{opacity:.78;cursor:default}
