@@ -1,0 +1,287 @@
+{
+  "title": "Catálogo de edições do ENEM",
+  "source": "https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem/provas-e-gabaritos",
+  "lastCatalogReview": "2026-12-18",
+  "note": "Metadados de organização. Não contém enunciados, imagens ou questões oficiais.",
+  "editions": [
+    {
+      "year": 1998,
+      "format": "legacy-63-questions",
+      "days": [
+        1
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    },
+    {
+      "year": 1999,
+      "format": "legacy-63-questions",
+      "days": [
+        1
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    },
+    {
+      "year": 2000,
+      "format": "legacy-63-questions",
+      "days": [
+        1
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    },
+    {
+      "year": 2001,
+      "format": "legacy-63-questions",
+      "days": [
+        1
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    },
+    {
+      "year": 2002,
+      "format": "legacy-63-questions",
+      "days": [
+        1
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    },
+    {
+      "year": 2003,
+      "format": "legacy-63-questions",
+      "days": [
+        1
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    },
+    {
+      "year": 2004,
+      "format": "legacy-63-questions",
+      "days": [
+        1
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    },
+    {
+      "year": 2005,
+      "format": "legacy-63-questions",
+      "days": [
+        1
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    },
+    {
+      "year": 2006,
+      "format": "legacy-63-questions",
+      "days": [
+        1
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    },
+    {
+      "year": 2007,
+      "format": "legacy-63-questions",
+      "days": [
+        1
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    },
+    {
+      "year": 2008,
+      "format": "legacy-63-questions",
+      "days": [
+        1
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    },
+    {
+      "year": 2009,
+      "format": "modern-two-days",
+      "days": [
+        1,
+        2
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    },
+    {
+      "year": 2010,
+      "format": "modern-two-days",
+      "days": [
+        1,
+        2
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    },
+    {
+      "year": 2011,
+      "format": "modern-two-days",
+      "days": [
+        1,
+        2
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    },
+    {
+      "year": 2012,
+      "format": "modern-two-days",
+      "days": [
+        1,
+        2
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    },
+    {
+      "year": 2013,
+      "format": "modern-two-days",
+      "days": [
+        1,
+        2
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    },
+    {
+      "year": 2014,
+      "format": "modern-two-days",
+      "days": [
+        1,
+        2
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    },
+    {
+      "year": 2015,
+      "format": "modern-two-days",
+      "days": [
+        1,
+        2
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    },
+    {
+      "year": 2016,
+      "format": "modern-two-days",
+      "days": [
+        1,
+        2
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    },
+    {
+      "year": 2017,
+      "format": "modern-two-days",
+      "days": [
+        1,
+        2
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    },
+    {
+      "year": 2018,
+      "format": "modern-two-days",
+      "days": [
+        1,
+        2
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    },
+    {
+      "year": 2019,
+      "format": "modern-two-days",
+      "days": [
+        1,
+        2
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    },
+    {
+      "year": 2020,
+      "format": "modern-two-days",
+      "days": [
+        1,
+        2
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    },
+    {
+      "year": 2021,
+      "format": "modern-two-days",
+      "days": [
+        1,
+        2
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    },
+    {
+      "year": 2022,
+      "format": "modern-two-days",
+      "days": [
+        1,
+        2
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    },
+    {
+      "year": 2023,
+      "format": "modern-two-days",
+      "days": [
+        1,
+        2
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    },
+    {
+      "year": 2024,
+      "format": "modern-two-days",
+      "days": [
+        1,
+        2
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    },
+    {
+      "year": 2025,
+      "format": "modern-two-days",
+      "days": [
+        1,
+        2
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    },
+    {
+      "year": 2026,
+      "format": "modern-two-days",
+      "days": [
+        1,
+        2
+      ],
+      "catalogStatus": "metadata-only",
+      "contentRightsStatus": "pending-review"
+    }
+  ]
+}
