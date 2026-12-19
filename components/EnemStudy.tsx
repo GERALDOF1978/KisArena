@@ -18,6 +18,20 @@ type AnswerPaper = {
   sections: Array<{ area: string; firstQuestion: number; lastQuestion: number; answers: unknown[] | Record<string, unknown> }>;
 };
 const importedPapers: AnswerPaper[] = [dayOne as AnswerPaper, dayTwo as AnswerPaper];
+function answerKeyMap(paper: AnswerPaper, language: 'english'|'spanish' = 'english') {
+  const key: Record<number, string | null> = {};
+  for (const section of paper.sections) {
+    const raw = section.answers;
+    if (Array.isArray(raw)) raw.forEach((v, i) => { key[section.firstQuestion + i] = v as string | null; });
+    else {
+      const record = raw as Record<string, unknown>;
+      const languageAnswers = (record[language] as unknown[]) || (record.english as unknown[]) || [];
+      languageAnswers.forEach((v, i) => { key[section.firstQuestion + i] = v as string | null; });
+      (record.commonQuestions6to45 as unknown[] || []).forEach((v, i) => { key[6 + i] = v as string | null; });
+    }
+  }
+  return key;
+}
 function paperStats(paper: AnswerPaper) {
   let total = 0;
   let annulled = 0;
@@ -58,7 +72,12 @@ export default function EnemStudy({ onBack }: { onBack: () => void }) {
   const [year, setYear] = useState(2025);
   const [day, setDay] = useState('1');
   const [application, setApplication] = useState('regular');
-  const [view, setView] = useState<'catalog'|'practice'|'result'>('catalog');
+  const [view, setView] = useState<'catalog'|'practice'|'result'|'exam'|'exam-result'>('catalog');
+  const [activePaper, setActivePaper] = useState<AnswerPaper | null>(null);
+  const [examAnswers, setExamAnswers] = useState<Record<number,string>>({});
+  const [examQuestion, setExamQuestion] = useState(1);
+  const [language, setLanguage] = useState<'english'|'spanish'>('english');
+  const [examScore, setExamScore] = useState<{correct:number;wrong:number;blank:number;annulled:number;total:number}|null>(null);
   const [answer, setAnswer] = useState<number | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
@@ -67,7 +86,7 @@ export default function EnemStudy({ onBack }: { onBack: () => void }) {
     : 'A partir de 2009, o exame passou a ser organizado em dois dias, com quatro áreas de conhecimento.',
   [year]);
 
-  function startDemo() {
+  function startFullExam(paper: AnswerPaper) { setActivePaper(paper); setExamAnswers({}); setExamQuestion(paper.day === 1 ? 1 : 91); setExamScore(null); setView('exam'); window.scrollTo({top:0,behavior:'smooth'}); }\n  function finishFullExam() { if (!activePaper) return; const key=answerKeyMap(activePaper,language); const start=activePaper.day===1?1:91; const end=activePaper.day===1?90:180; let correct=0,wrong=0,blank=0,annulled=0; for(let q=start;q<=end;q++){ const k=key[q]; if(k===null || k===undefined){annulled++;continue;} const a=examAnswers[q]; if(!a) blank++; else if(a===k) correct++; else wrong++; } setExamScore({correct,wrong,blank,annulled,total:end-start+1-annulled}); setView('exam-result'); }\n  function startDemo() {
     setAnswer(null);
     setSubmitted(false);
     setView('practice');
@@ -120,7 +139,7 @@ export default function EnemStudy({ onBack }: { onBack: () => void }) {
           const stats = paperStats(paper);
           return <><div className="enem-paper-row"><div><Layers3 size={18}/><span>{paper.day}º dia • Caderno {paper.booklet} • {paper.color}</span></div><span className="enem-loaded"><FileCheck2 size={13}/> Gabarito importado</span></div><div className="enem-paper-row"><div><BookOpen size={18}/><span>{stats.total} posições de resposta • {paper.sections.length} áreas</span></div><span className="enem-pending">Somente gabarito</span></div>{stats.annulled > 0 && <div className="enem-paper-row"><div><ShieldAlert size={18}/><span>{stats.annulled} questões anuladas</span></div><span className="enem-pending">Sem alternativa</span></div>}<p className="enem-rights-note">O gabarito está estruturado para revisão editorial. Os enunciados, textos de apoio, alternativas e imagens ainda não foram incorporados. Por isso, este caderno ainda não pode ser iniciado como prova. O conteúdo oficial só será liberado após conferência e validação dos direitos de uso.</p></>;
         })()}
-        <button className="secondary" onClick={startDemo}><Play size={16}/> Experimentar questão autoral</button>
+        {paper.publicationStatus === 'answer_key_only' && <button className="primary full" onClick={() => startFullExam(paper)}><Play size={16}/> Iniciar simulado completo • 90 questões</button>}<button className="secondary" onClick={startDemo}><Play size={16}/> Experimentar questão autoral</button>
       </article>
 
       <div className="enem-section-head enem-practice-head"><div><span className="eyebrow">TREINO IMEDIATO</span><h2>Experimente uma questão</h2><p>Questão autoral de demonstração para testar o funcionamento das cinco alternativas.</p></div></div>
@@ -128,6 +147,25 @@ export default function EnemStudy({ onBack }: { onBack: () => void }) {
       <p className="enem-footnote">O catálogo de edições é baseado na página oficial de Provas e Gabaritos do INEP. A seleção de uma edição ainda não inicia uma prova oficial: os cadernos precisam ser importados e conferidos antes da publicação.</p>
     </>}
 
+    {view === 'exam' && activePaper && <div className="enem-practice enem-full-exam">
+      <div className="enem-practice-top"><span className="eyebrow">SIMULADO ENEM {activePaper.edition} • {activePaper.day}º DIA • CADERNO {activePaper.booklet} AZUL</span><span><Clock3 size={15}/> 90 questões</span></div>
+      {activePaper.day===1 && <label className="enem-language">Língua estrangeira<select value={language} onChange={e=>setLanguage(e.target.value as 'english'|'spanish')}><option value="english">Inglês</option><option value="spanish">Espanhol</option></select></label>}
+      <div className="enem-pdf-wrap"><div className="enem-pdf-head"><b>Caderno oficial de questões</b><a href={activePaper.officialExamUrl} target="_blank" rel="noreferrer">Abrir PDF original</a></div><iframe title="Caderno oficial ENEM" src={activePaper.officialExamUrl + '#toolbar=1&navpanes=0'} /></div>
+      <div className="enem-question-meta"><span>{activePaper.day===1 ? (examQuestion<=45?'Linguagens':'Ciências Humanas') : (examQuestion<=135?'Ciências da Natureza':'Matemática')}</span><span>Questão {examQuestion} de {activePaper.day===1?'90':'180'}</span></div>
+      <div className="enem-answer-nav">{Array.from({length:90},(_,i)=>i+(activePaper.day===1?1:91)).map(q=><button key={q} className={(examQuestion===q?'current ':'')+(examAnswers[q]?'answered':'')} onClick={()=>setExamQuestion(q)}>{q}</button>)}</div>
+      <h2>Marque sua resposta para a questão {examQuestion}</h2>
+      <div className="enem-options">{['A','B','C','D','E'].map(letter=><button key={letter} className={examAnswers[examQuestion]===letter?'selected':''} onClick={()=>setExamAnswers(prev=>({...prev,[examQuestion]:letter}))}><b>{letter}</b><span>Alternativa {letter}</span>{examAnswers[examQuestion]===letter && <CheckCircle2 size={18}/>}</button>)}</div>
+      <div className="enem-exam-actions"><button className="secondary" disabled={examQuestion===(activePaper.day===1?1:91)} onClick={()=>setExamQuestion(q=>q-1)}>Anterior</button><button className="primary" disabled={examQuestion===(activePaper.day===1?90:180)} onClick={()=>setExamQuestion(q=>q+1)}>Próxima questão</button></div>
+      <p className="enem-footnote">O caderno é carregado diretamente da fonte oficial do INEP dentro desta tela. Suas respostas ficam nesta sessão do navegador. Ao finalizar, o KisArena compara suas marcações com o gabarito oficial importado. Questões anuladas não contam como erro.</p>
+      <button className="primary full" onClick={finishFullExam}>Finalizar e corrigir simulado</button>
+    </div>}
+    {view === 'exam-result' && activePaper && examScore && <div className="enem-result">
+      <div className="enem-result-icon"><Trophy size={34}/></div><span className="eyebrow">RESULTADO DO SIMULADO ENEM {activePaper.edition}</span><h2>Seu desempenho</h2>
+      <div className="enem-score">{examScore.correct}/{examScore.total}<span>acertos válidos</span></div>
+      <div className="enem-result-breakdown"><div><b>{examScore.correct}</b><span>Acertos</span></div><div><b>{examScore.wrong}</b><span>Erros</span></div><div><b>{examScore.blank}</b><span>Em branco</span></div><div><b>{examScore.annulled}</b><span>Anuladas</span></div></div>
+      <p className="enem-footnote">Correção pelo gabarito oficial do caderno {activePaper.booklet} azul. O resultado é uma conferência simples de acertos; não representa a nota TRI oficial do ENEM.</p>
+      <button className="primary" onClick={()=>startFullExam(activePaper)}><RotateCcw size={16}/> Refazer simulado</button><button className="secondary" onClick={backToCatalog}>Voltar ao catálogo</button>
+    </div>}
     {view === 'practice' && <div className="enem-practice">
       <div className="enem-practice-top"><span className="eyebrow">QUESTÃO AUTORAL DE DEMONSTRAÇÃO</span><span><Clock3 size={15}/> Sem limite de tempo</span></div>
       <div className="enem-progress"><i style={{width:'100%'}}/></div>
