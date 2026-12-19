@@ -86,7 +86,9 @@ export default function EnemStudy({ onBack }: { onBack: () => void }) {
     : 'A partir de 2009, o exame passou a ser organizado em dois dias, com quatro áreas de conhecimento.',
   [year]);
 
-  function startFullExam(paper: AnswerPaper) { setActivePaper(paper); setExamAnswers({}); setExamQuestion(paper.day === 1 ? 1 : 91); setExamScore(null); setView('exam'); window.scrollTo({top:0,behavior:'smooth'}); }\n  function finishFullExam() { if (!activePaper) return; const key=answerKeyMap(activePaper,language); const start=activePaper.day===1?1:91; const end=activePaper.day===1?90:180; let correct=0,wrong=0,blank=0,annulled=0; for(let q=start;q<=end;q++){ const k=key[q]; if(k===null || k===undefined){annulled++;continue;} const a=examAnswers[q]; if(!a) blank++; else if(a===k) correct++; else wrong++; } setExamScore({correct,wrong,blank,annulled,total:end-start+1-annulled}); setView('exam-result'); }\n  function startDemo() {
+  function startFullExam(paper: AnswerPaper) { setActivePaper(paper); setExamAnswers({}); setExamQuestion(paper.day === 1 ? 1 : 91); setExamScore(null); setView('exam'); window.scrollTo({top:0,behavior:'smooth'}); }
+  function finishFullExam() { if (!activePaper) return; const key=answerKeyMap(activePaper,language); const start=activePaper.day===1?1:91; const end=activePaper.day===1?90:180; let correct=0,wrong=0,blank=0,annulled=0; for(let q=start;q<=end;q++){ const k=key[q]; if(k===null || k===undefined){annulled++;continue;} const a=examAnswers[q]; if(!a) blank++; else if(a===k) correct++; else wrong++; } setExamScore({correct,wrong,blank,annulled,total:end-start+1-annulled}); setView('exam-result'); }
+  function startDemo() {
     setAnswer(null);
     setSubmitted(false);
     setView('practice');
