@@ -56,3 +56,10 @@ Validar duplicidade por edição + aplicação + dia + caderno + número da ques
 - Situação: gabarito estruturado, aguardando conferência independente; enunciados, textos de apoio e imagens ainda não foram importados nem liberados.
 - Não misturar com outras cores de caderno, aplicações especiais ou reaplicação: cada combinação terá seu próprio identificador e gabarito.
 
+### ENEM 2025 — gabaritos da aplicação regular
+- 1º dia, caderno 1 (azul): `data/enem/2025-regular-d1-caderno1-azul.json`.
+- 2º dia, caderno 7 (azul): `data/enem/2025-regular-d2-caderno7-azul.json`.
+- Ambos organizados por área e intervalo oficial de numeração. O primeiro dia mantém gabaritos distintos de inglês e espanhol nas questões 1–5; as questões 6–45 usam gabarito comum.
+- No 2º dia, as questões 123, 132 e 174 estão registradas como anuladas (`null`), sem letra atribuída.
+- Cada arquivo mantém URLs oficiais de prova e gabarito e status `pending_review` / `answer_key_only`. Ainda não são simulados completos nem estão publicados para alunos.
+- Validação estrutural: 90 posições por dia, 180 posições no conjunto, alternativas limitadas a A–E ou nulo para anuladas.
