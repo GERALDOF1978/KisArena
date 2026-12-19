@@ -23,15 +23,25 @@ function paperStats(paper: AnswerPaper) {
   let annulled = 0;
   for (const section of paper.sections) {
     const answers = section.answers;
-    const values = Array.isArray(answers)
-      ? answers
-      : Object.values(answers).flatMap(value => Array.isArray(value) ? value : []);
+    let values: unknown[];
+    if (Array.isArray(answers)) {
+      values = answers;
+    } else {
+      const record = answers as Record<string, unknown>;
+      if (Array.isArray(record.commonQuestions6to45)) {
+        const english = Array.isArray(record.english) ? record.english : [];
+        const spanish = Array.isArray(record.spanish) ? record.spanish : [];
+        const languageAnswers = english.length >= spanish.length ? english : spanish;
+        values = [...languageAnswers, ...(record.commonQuestions6to45 as unknown[])];
+      } else {
+        values = Object.values(record).flatMap(value => Array.isArray(value) ? value : []);
+      }
+    }
     total += values.length;
     annulled += values.filter(value => value === null).length;
   }
   return { total, annulled };
 }
-
 type DemoQuestion = { prompt: string; options: string[]; answer: number; explanation: string; area: string };
 const demoQuestion: DemoQuestion = {
   area: 'Matemática',
