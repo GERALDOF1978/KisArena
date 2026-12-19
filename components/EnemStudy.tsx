@@ -94,7 +94,8 @@ export default function EnemStudy({ onBack }: { onBack: () => void }) {
     setExamLoading(true); setExamError('');
     try {
       const lang = selectedLanguage === 'spanish' ? 'espanhol' : 'ingles';
-      const response = await fetch(`/api/enem/questions?year=${paper.edition}&language=${lang}`, { cache: 'no-store' });
+      const languageParam = paper.day === 1 ? `&language=${lang}` : '';
+      const response = await fetch(`/api/enem/questions?year=${paper.edition}${languageParam}`, { cache: 'no-store' });
       if (!response.ok) throw new Error('Não foi possível carregar o banco de questões do ENEM.');
       const payload = await response.json();
       const questions = (payload.questions || []) as EnemQuestion[];
